@@ -70,6 +70,34 @@ class CorrectionCalculatorTest extends TestCase
         $result = CorrectionCalculator::corrections($this->registry(), [445697 => null], 'FL-AM');
         $this->assertSame(0, $result['checked']);
         $result = CorrectionCalculator::corrections(['transfers' => []], [], 'FL-AM');
-        $this->assertSame(['lines' => [], 'newVariations' => [], 'checked' => 0, 'unchanged' => 0], $result);
+        $this->assertSame(['lines' => [], 'newVariations' => [], 'invalid' => [], 'deleted' => [], 'moved' => [], 'checked' => 0, 'unchanged' => 0], $result);
+    }
+
+    /** Review finding: an unreadable quantity must never become a credit. */
+    public function testInvalidPositionsStopInsteadOfCrediting()
+    {
+        $odd = Fixtures::transfer('fl', 446039);
+        $odd['items'][0]['quantity'] = 10.5;
+        $result = CorrectionCalculator::corrections($this->registry(), [446039 => $odd], 'FL-AM');
+        $this->assertSame([], $result['lines']);
+        $this->assertSame([['transferId' => 446039, 'itemId' => $odd['items'][0]['id'], 'typeId' => 1, 'quantity' => 10.5, 'problem' => 'quantity']], $result['invalid']);
+        $text = Fixtures::transfer('fl', 446039);
+        $text['items'][] = ['id' => 7, 'typeId' => 9, 'variationId' => 0, 'quantity' => 1.0, 'name' => 'Freitext', 'priceNet' => null, 'purchasePrice' => null];
+        $this->assertSame('itemType', CorrectionCalculator::corrections($this->registry(), [446039 => $text], 'FL-AM')['invalid'][0]['problem']);
+    }
+
+    /** Review finding: a billed transfer moved away from the route's warehouses is credited in full. */
+    public function testMovedTransfersAreCreditedAndDeletedOnesListed()
+    {
+        $moved = Fixtures::transfer('fl', 444758);
+        $moved['receiverWarehouseId'] = 106;
+        $pair = ['senderWarehouseId' => 107, 'receiverWarehouseId' => 105];
+        $result = CorrectionCalculator::corrections($this->registry(), [444758 => $moved, 446039 => null], 'FL-AM', [1990], $pair);
+        $this->assertSame([444758], $result['moved']);
+        $this->assertSame([446039], $result['deleted']);
+        $this->assertSame([-46, -50], array_column($result['lines'], 'quantity'));
+        $this->assertSame('19.6 (Lager geändert)', $result['lines'][0]['status']);
+        $unchanged = CorrectionCalculator::corrections($this->registry(), [444758 => Fixtures::transfer('fl', 444758)], 'FL-AM', [1990], $pair);
+        $this->assertSame([], $unchanged['lines']);
     }
 }

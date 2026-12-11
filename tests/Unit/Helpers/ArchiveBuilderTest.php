@@ -167,6 +167,31 @@ class ArchiveBuilderTest extends TestCase
         $this->assertSame('Umbuchungen_FL-AM_2026-11_v2.csv', $built['csvFile']);
     }
 
+    /** Review finding: a price above 0 that rounds to 0.00 € net is ZERO_PRICE, not a 0 € line. */
+    public function testANetPriceOfZeroIsAZeroPrice()
+    {
+        $runDay = Fixtures::runDayPrices('fl');
+        $runDay[1279] = ['price' => 0.005, 'error' => null];
+        $built = ArchiveBuilder::buildLines(self::asEntries([Fixtures::transfer('fl', 444758)]), Fixtures::variations('fl'), [], $runDay, true, 19, 50);
+        $this->assertSame([], $built['lines']);
+        $this->assertSame('net price rounds to 0.00 (lauftag)', $built['zeroPrice'][0]['reason']);
+    }
+
+    /** Review finding: positions added to a billed transfer are billed as corrections naming the first invoice. */
+    public function testNewPositionsOfBilledTransfersArePriced()
+    {
+        $transfer = Fixtures::transfer('fl', 446039);
+        $transfer['items'][] = ['id' => 9, 'typeId' => 1, 'variationId' => 1279, 'quantity' => 2.0, 'name' => 'Wax Kit Heater', 'priceNet' => 6.65, 'purchasePrice' => 6.65];
+        $built = ArchiveBuilder::priceNewPositions(
+            [['transferId' => 446039, 'variationId' => 1279, 'quantity' => 2, 'invoiceNumber' => 'RE-11']],
+            [446039 => $transfer], Fixtures::variations('fl'), [], Fixtures::runDayPrices('fl'), true, 19, 50
+        );
+        $line = $built['lines'][0];
+        $this->assertSame(['Korrektur', 446039, 1279, 2, 378100, 'RE-11'], [$line['kind'], $line['transferId'], $line['variationId'], $line['quantity'], $line['lineTT'], $line['firstInvoice']]);
+        $totals = ArchiveBuilder::totals($built['lines'], 19);
+        $this->assertSame([0, 1, 1, 3781], [$totals['transferCount'], $totals['correctionCount'], $totals['correctionTransferCount'], $totals['netCents']]);
+    }
+
     private function novemberArchive(string $createdAt = '2026-12-01T06:05:00+01:00', string $mode = 'DIAGNOSE', int $version = 1): array
     {
         $selection = TransferClassifier::select(Fixtures::transfers('fl'), Fixtures::ROUTES['fl'], 'FL-AM', '2026-11', 1960, '2026-11-01', []);

@@ -61,6 +61,14 @@ class ArchiveBuilder
                     continue;
                 }
                 $netCents = TransferPricing::netCents($price['salesPrice'], $isGross, $taxPercent);
+                if ($netCents <= 0) {
+                    // e.g. 0.005 € gross: above 0, but 0.00 € net – no invented price, no 0 € line (spec 5.3)
+                    $zeroPrice[] = [
+                        'variationId' => $variationId, 'number' => $number, 'name' => $name, 'transferId' => $transferId,
+                        'reason' => 'net price rounds to 0.00 (' . $price['source'] . ')',
+                    ];
+                    continue;
+                }
                 $unitTT = TransferPricing::unitTT($netCents, $discountPercent);
                 $lines[] = [
                     'kind' => $entry['kind'],
@@ -91,6 +99,45 @@ class ArchiveBuilder
     }
 
     /**
+     * Positions added to an already billed transfer after its invoice (CorrectionCalculator newVariations) are billed as
+     * "Korrektur" at the price of capture or run day, with the first invoice named (spec 5.8 point 3).
+     *
+     * @param array[] $newVariations [['transferId', 'variationId', 'quantity', 'invoiceNumber'], ...]
+     * @param array $transfers transferId => normalized transfer
+     * @return array as buildLines()
+     */
+    public static function priceNewPositions(array $newVariations, array $transfers, array $variations, array $captured, array $runDay, bool $isGross, int $taxPercent, int $discountPercent): array
+    {
+        $entries = [];
+        $invoices = [];
+        foreach ($newVariations as $new) {
+            $transfer = $transfers[$new['transferId']] ?? null;
+            if ($transfer === null) {
+                continue;
+            }
+            $item = null;
+            foreach ($transfer['items'] as $candidate) {
+                if ((int)$candidate['typeId'] === TransferNormalizer::ITEM_TYPE_VARIATION && (int)$candidate['variationId'] === (int)$new['variationId']) {
+                    $item = $candidate;
+                    break;
+                }
+            }
+            if ($item === null) {
+                continue;
+            }
+            $item['quantity'] = (int)$new['quantity'];
+            $transfer['items'] = [$item];
+            $entries[] = ['transfer' => $transfer, 'kind' => TransferClassifier::KIND_CORRECTION];
+            $invoices[(int)$new['transferId']] = (string)$new['invoiceNumber'];
+        }
+        $built = self::buildLines($entries, $variations, $captured, $runDay, $isGross, $taxPercent, $discountPercent);
+        foreach ($built['lines'] as $index => $line) {
+            $built['lines'][$index]['firstInvoice'] = $invoices[$line['transferId']] ?? '';
+        }
+        return $built;
+    }
+
+    /**
      * Captured price if it is above 0 (spec 5.3: the price of the capture day); otherwise the run day's price
      * (preisquelle=lauftag); null if neither is above 0 (ZERO_PRICE, the plugin never invents a price).
      *
@@ -110,21 +157,25 @@ class ArchiveBuilder
     }
 
     /**
-     * @return array lineCount, transferCount, catchUpCount (transfers), correctionCount (lines), netTT, netCents,
-     *               vatCents, grossCents
+     * @return array lineCount, transferCount (transfers billed as "Umbuchung" or "Nachtrag Vormonat"), catchUpCount
+     *               (transfers), correctionCount (lines), correctionTransferCount, netTT, netCents, vatCents, grossCents
      */
     public static function totals(array $lines, int $taxPercent): array
     {
         $transfers = [];
         $catchUp = [];
+        $corrected = [];
         $corrections = 0;
         $lineTTs = [];
         foreach ($lines as $line) {
-            $transfers[$line['transferId']] = true;
+            if ($line['kind'] === TransferClassifier::KIND_CORRECTION) {
+                $corrections++;
+                $corrected[$line['transferId']] = true;
+            } else {
+                $transfers[$line['transferId']] = true;
+            }
             if ($line['kind'] === TransferClassifier::KIND_CATCH_UP) {
                 $catchUp[$line['transferId']] = true;
-            } elseif ($line['kind'] === TransferClassifier::KIND_CORRECTION) {
-                $corrections++;
             }
             $lineTTs[] = $line['lineTT'];
         }
@@ -135,6 +186,7 @@ class ArchiveBuilder
             'transferCount' => count($transfers),
             'catchUpCount' => count($catchUp),
             'correctionCount' => $corrections,
+            'correctionTransferCount' => count($corrected),
             'netTT' => array_sum($lineTTs),
             'netCents' => $net,
             'vatCents' => $vat,

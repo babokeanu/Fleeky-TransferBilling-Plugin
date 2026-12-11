@@ -40,10 +40,11 @@ class ElasticSyncCheck
 
     /**
      * Invoice state from the order documents (as the Douglas plugin): an order counts as invoiced if it has more
-     * invoices than reversals; deleted and faulty documents do not count.
+     * invoices than reversals; deleted and faulty documents do not count. Without any document in the answer, a value in
+     * property 33 (document number) counts as an active invoice (fail closed).
      *
      * @return array ['invoices' => int, 'reversals' => int, 'active' => bool, 'invoiceNumber' => string,
-     *               'numbers' => string[], 'documentsLoaded' => bool]
+     *               'numbers' => string[], 'documentsLoaded' => bool, 'source' => documents|property33]
      */
     public static function invoiceState(array $order): array
     {
@@ -62,7 +63,15 @@ class ElasticSyncCheck
             }
         }
         $property = trim((string)($order['properties'][self::PROPERTY_DOCUMENT_NUMBER] ?? ''));
+        $documentsLoaded = !empty($order['documents']);
         $active = $invoices > $reversals;
+        $source = 'documents';
+        if (!$documentsLoaded && $property !== '') {
+            // No documents in the answer (relation not loaded?) but a document number in property 33: count it as an
+            // active invoice (fail closed: DOUBLE_BILLING rather than a second invoice).
+            $active = true;
+            $source = 'property33';
+        }
         $last = $numbers === [] ? '' : $numbers[count($numbers) - 1];
         return [
             'invoices' => $invoices,
@@ -70,7 +79,8 @@ class ElasticSyncCheck
             'active' => $active,
             'invoiceNumber' => $active ? ($property !== '' ? $property : $last) : '',
             'numbers' => $numbers,
-            'documentsLoaded' => !empty($order['documents']),
+            'documentsLoaded' => $documentsLoaded,
+            'source' => $source,
         ];
     }
 

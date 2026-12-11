@@ -19,16 +19,22 @@ class CorrectionCalculator
 
     /**
      * @param array $registry billed registry (see above)
-     * @param array $current transferId => normalized transfer, or null if the transfer was looked up and no longer
-     *                       exists (deleted). Transfers not in $current were not looked up and are skipped.
+     * @param array $current transferId => normalized transfer, or null if the transfer no longer exists (deleted).
+     *                       Transfers not in $current were not looked up and are skipped.
+     * @param array $pair the route's ['senderWarehouseId', 'receiverWarehouseId']: a billed transfer whose warehouses
+     *                    changed away from the route is credited in full (the goods did not go to the other company)
      * @return array ['lines' => correction lines (archive line format), 'newVariations' => [['transferId',
      *               'variationId', 'quantity', 'invoiceNumber']] (positions added after billing, priced by the caller),
+     *               'invalid' => positions that cannot be compared (STOP), 'deleted' => ids, 'moved' => ids,
      *               'checked' => int, 'unchanged' => int]
      */
-    public static function corrections(array $registry, array $current, string $route, array $cancelled = TransferClassifier::DEFAULT_CANCELLED_STATUSES): array
+    public static function corrections(array $registry, array $current, string $route, array $cancelled = TransferClassifier::DEFAULT_CANCELLED_STATUSES, array $pair = []): array
     {
         $lines = [];
         $newVariations = [];
+        $invalid = [];
+        $deleted = [];
+        $moved = [];
         $checked = 0;
         $unchanged = 0;
         $entries = is_array($registry['transfers'] ?? null) ? $registry['transfers'] : [];
@@ -41,7 +47,23 @@ class CorrectionCalculator
             $checked++;
             $transfer = $current[$transferId];
             $billed = self::billedQuantities($entry);
-            $gone = $transfer === null || TransferClassifier::isCancelled($transfer, $cancelled);
+            if ($transfer === null) {
+                $deleted[] = $transferId;
+            }
+            $wasMoved = $transfer !== null && $pair !== []
+                && ($transfer['senderWarehouseId'] !== $pair['senderWarehouseId'] || $transfer['receiverWarehouseId'] !== $pair['receiverWarehouseId']);
+            if ($wasMoved) {
+                $moved[] = $transferId;
+            }
+            $gone = $transfer === null || $wasMoved || TransferClassifier::isCancelled($transfer, $cancelled);
+            if (!$gone) {
+                $problems = self::invalidPositions($transfer);
+                if ($problems !== []) {
+                    // Never turn an unreadable quantity into a credit: the runner stops (INVALID_QUANTITY / UNEXPECTED_ITEM_TYPE).
+                    $invalid = array_merge($invalid, $problems);
+                    continue;
+                }
+            }
             $now = $gone ? [] : self::currentQuantities($transfer);
             $changed = false;
             foreach ($billed as $variationId => $line) {
@@ -50,7 +72,7 @@ class CorrectionCalculator
                     continue;
                 }
                 $changed = true;
-                $lines[] = self::line($transferId, $transfer, $entry, $variationId, $line, $diff, $gone);
+                $lines[] = self::line($transferId, $transfer, $entry, $variationId, $line, $diff, $gone, $wasMoved);
             }
             foreach ($now as $variationId => $quantity) {
                 if (!isset($billed[$variationId]) && $quantity !== 0) {
@@ -65,7 +87,32 @@ class CorrectionCalculator
                 $unchanged++;
             }
         }
-        return ['lines' => $lines, 'newVariations' => $newVariations, 'checked' => $checked, 'unchanged' => $unchanged];
+        return [
+            'lines' => $lines, 'newVariations' => $newVariations, 'invalid' => $invalid, 'deleted' => $deleted, 'moved' => $moved,
+            'checked' => $checked, 'unchanged' => $unchanged,
+        ];
+    }
+
+    /**
+     * Positions of a billed transfer that cannot be compared: not an item, or not a whole quantity.
+     *
+     * @return array[] ['transferId', 'itemId', 'typeId', 'quantity', 'problem' => itemType|quantity]
+     */
+    private static function invalidPositions(array $transfer): array
+    {
+        $invalid = [];
+        foreach ($transfer['items'] ?? [] as $item) {
+            $problem = null;
+            if ((int)$item['typeId'] !== TransferNormalizer::ITEM_TYPE_VARIATION) {
+                $problem = 'itemType';
+            } elseif (TransferPricing::wholeQuantity($item['quantity']) === null) {
+                $problem = 'quantity';
+            }
+            if ($problem !== null) {
+                $invalid[] = ['transferId' => (int)$transfer['id'], 'itemId' => $item['id'], 'typeId' => $item['typeId'], 'quantity' => $item['quantity'], 'problem' => $problem];
+            }
+        }
+        return $invalid;
     }
 
     /** @return array variationId => ['quantity' => int, 'unitTT' => int, 'number' => string, 'name' => string] */
@@ -103,14 +150,18 @@ class CorrectionCalculator
     }
 
     /** @param array|null $transfer */
-    private static function line(int $transferId, $transfer, array $entry, int $variationId, array $billed, int $diff, bool $gone): array
+    private static function line(int $transferId, $transfer, array $entry, int $variationId, array $billed, int $diff, bool $gone, bool $moved): array
     {
+        $status = 'gelöscht';
+        if ($transfer !== null) {
+            $status = $transfer['statusId'] . ($moved ? ' (Lager geändert)' : ($gone ? ' (storniert)' : ''));
+        }
         return [
             'kind' => TransferClassifier::KIND_CORRECTION,
             'transferId' => $transferId,
             'bookingDay' => $transfer === null ? '' : TransferNormalizer::bookingDay($transfer),
             'bookingDateSource' => $transfer === null ? '' : $transfer['bookingDateSource'],
-            'status' => $transfer === null ? 'gelöscht' : ($gone ? $transfer['statusId'] . ' (storniert)' : $transfer['statusId']),
+            'status' => $status,
             'from' => $transfer === null ? null : $transfer['senderWarehouseId'],
             'to' => $transfer === null ? null : $transfer['receiverWarehouseId'],
             'variationId' => $variationId,

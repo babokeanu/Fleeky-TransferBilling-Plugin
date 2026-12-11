@@ -258,9 +258,22 @@ class TransferRunner
         $zone = PeriodHelper::timezone();
         $start = PeriodHelper::cycleStart($period);
         $end = PeriodHelper::cycleEnd($period);
+        $registry = self::registryBefore($this->billed->load($root, $global->ownSystem), $route->code, $period);
+        $billedIds = BilledRegistry::billedIds($registry, $route->code);
+        // The window reaches back to the cutoff and to the earliest billed month of the route, so every billed transfer
+        // that still exists is found: a billed transfer missing from a complete search is deleted (spec 5.8).
+        $earliest = $start;
         $billFromStart = date_create($route->billFrom . ' 00:00:00', $zone);
-        $windowStart = ($billFromStart !== false && $billFromStart < $start ? DateTimeImmutable::createFromMutable($billFromStart) : $start)
-            ->modify('-' . self::WINDOW_MARGIN_DAYS . ' days');
+        if ($billFromStart !== false && $billFromStart < $earliest) {
+            $earliest = DateTimeImmutable::createFromMutable($billFromStart);
+        }
+        foreach ($registry['transfers'] as $entry) {
+            $billedPeriod = (string)($entry['period'] ?? '');
+            if (PeriodHelper::isValid($billedPeriod) && PeriodHelper::cycleStart($billedPeriod) < $earliest) {
+                $earliest = PeriodHelper::cycleStart($billedPeriod);
+            }
+        }
+        $windowStart = $earliest->modify('-' . self::WINDOW_MARGIN_DAYS . ' days');
         $windowEnd = $end->modify('+' . self::WINDOW_MARGIN_DAYS . ' days');
         if ($windowEnd > $now) {
             $windowEnd = $now;
@@ -268,12 +281,25 @@ class TransferRunner
 
         $search = $this->transfers->transfers($windowStart, $windowEnd);
         $pairs = $this->routePairs($global);
-        $registry = $this->billed->load($root, $global->ownSystem);
-        $billedIds = BilledRegistry::billedIds($registry, $route->code);
         $selection = TransferClassifier::select($search['transfers'], $pairs, $route->code, $period, $global->minStatusHundredths, $route->billFrom, $billedIds, $global->cancelledStatuses);
         $overview = TransferClassifier::overview($search['transfers'], $pairs, $period);
 
+        $current = [];
+        foreach ($search['transfers'] as $transfer) {
+            $current[(int)$transfer['id']] = $transfer;
+        }
+        $billedCurrent = [];
+        foreach ($billedIds as $billedId) {
+            $billedCurrent[$billedId] = $current[$billedId] ?? null;
+        }
+        $corrections = CorrectionCalculator::corrections($registry, $billedCurrent, $route->code, $global->cancelledStatuses, [
+            'senderWarehouseId' => $route->senderWarehouseId, 'receiverWarehouseId' => $route->receiverWarehouseId,
+        ]);
+
         $variationIds = [];
+        foreach ($corrections['newVariations'] as $new) {
+            $variationIds[(int)$new['variationId']] = true;
+        }
         foreach (array_merge(array_column($selection['bill'], 'transfer'), $selection['monthAll']) as $transfer) {
             foreach ($transfer['items'] as $item) {
                 if ((int)$item['typeId'] === TransferNormalizer::ITEM_TYPE_VARIATION) {
@@ -296,14 +322,8 @@ class TransferRunner
             return ['transfer' => $transfer, 'kind' => TransferClassifier::KIND_TRANSFER];
         }, $selection['monthAll']), $variations, $captured, $runDay, $global->salesPriceGross, $global->taxPercent, $global->discountPercent);
 
-        $current = [];
-        foreach ($search['transfers'] as $transfer) {
-            if (in_array((int)$transfer['id'], $billedIds, true)) {
-                $current[(int)$transfer['id']] = $transfer;
-            }
-        }
-        $corrections = CorrectionCalculator::corrections($registry, $current, $route->code, $global->cancelledStatuses);
-        $lines = array_merge($bill['lines'], $corrections['lines']);
+        $added = ArchiveBuilder::priceNewPositions($corrections['newVariations'], $current, $variations, $captured, $runDay, $global->salesPriceGross, $global->taxPercent, $global->discountPercent);
+        $lines = array_merge($bill['lines'], $corrections['lines'], $added['lines']);
         $totals = ArchiveBuilder::totals($lines, $global->taxPercent);
         $monthTotals = ArchiveBuilder::totals($monthAll['lines'], $global->taxPercent);
 
@@ -337,14 +357,21 @@ class TransferRunner
         $client = $this->client((int)$route->plentyId);
 
         $stops = [];
-        if ($bill['unexpectedItems'] !== []) {
-            $stops[StopException::UNEXPECTED_ITEM_TYPE] = ['items' => $bill['unexpectedItems']];
+        $correctionItemTypes = array_values(array_filter($corrections['invalid'], function (array $entry) {
+            return $entry['problem'] === 'itemType';
+        }));
+        $correctionQuantities = array_values(array_filter($corrections['invalid'], function (array $entry) {
+            return $entry['problem'] === 'quantity';
+        }));
+        if ($bill['unexpectedItems'] !== [] || $correctionItemTypes !== []) {
+            $stops[StopException::UNEXPECTED_ITEM_TYPE] = ['items' => $bill['unexpectedItems'], 'billedTransfers' => $correctionItemTypes];
         }
-        if ($bill['invalidQuantities'] !== []) {
-            $stops[StopException::INVALID_QUANTITY] = ['items' => $bill['invalidQuantities']];
+        if ($bill['invalidQuantities'] !== [] || $correctionQuantities !== []) {
+            $stops[StopException::INVALID_QUANTITY] = ['items' => $bill['invalidQuantities'], 'billedTransfers' => $correctionQuantities];
         }
-        if ($bill['zeroPrice'] !== []) {
-            $stops[StopException::ZERO_PRICE] = ['variations' => $bill['zeroPrice'], 'salesPriceId' => $route->salesPriceId];
+        $zeroPrice = array_merge($bill['zeroPrice'], $added['zeroPrice']);
+        if ($zeroPrice !== []) {
+            $stops[StopException::ZERO_PRICE] = ['variations' => $zeroPrice, 'salesPriceId' => $route->salesPriceId];
         }
         if ($double !== []) {
             $stops[StopException::DOUBLE_BILLING] = ['orders' => $double];
@@ -376,7 +403,10 @@ class TransferRunner
             'overview' => $overview,
             'lines' => $lines,
             'bill' => $bill,
-            'corrections' => ['checked' => $corrections['checked'], 'unchanged' => $corrections['unchanged'], 'newVariations' => $corrections['newVariations']],
+            'corrections' => [
+                'checked' => $corrections['checked'], 'unchanged' => $corrections['unchanged'], 'deleted' => $corrections['deleted'],
+                'moved' => $corrections['moved'], 'newPositions' => count($added['lines']), 'invalid' => $corrections['invalid'],
+            ],
             'totals' => $totals,
             'monthAll' => $monthAll,
             'monthTotals' => $monthTotals,
@@ -392,6 +422,20 @@ class TransferRunner
             'stops' => $stops,
             'verdict' => $verdict,
         ];
+    }
+
+    /**
+     * The billed registry restricted to transfers billed before $period (a month only corrects earlier invoices).
+     */
+    public static function registryBefore(array $registry, string $route, string $period): array
+    {
+        $kept = [];
+        foreach ($registry['transfers'] ?? [] as $transferId => $entry) {
+            if (is_array($entry) && ($entry['route'] ?? null) === $route && strcmp((string)($entry['period'] ?? ''), $period) < 0) {
+                $kept[$transferId] = $entry;
+            }
+        }
+        return ['transfers' => $kept];
     }
 
     /**

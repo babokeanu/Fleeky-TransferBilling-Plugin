@@ -89,4 +89,16 @@ class ElasticSyncCheckTest extends TestCase
             }
         }
     }
+
+    /** Review finding: without documents in the answer, property 33 still blocks a second invoice (fail closed). */
+    public function testPropertyDocumentNumberCountsWhenDocumentsAreMissing()
+    {
+        $order = $this->order(452052);
+        $order['documents'] = [];
+        $state = ElasticSyncCheck::invoiceState($order);
+        $this->assertSame([true, '2020317287', 'property33', false], [$state['active'], $state['invoiceNumber'], $state['source'], $state['documentsLoaded']]);
+        $this->assertSame([451825], array_column(ElasticSyncCheck::doubleBilling([$order], [451825]), 'transferId'));
+        unset($order['properties'][33]);
+        $this->assertSame([], ElasticSyncCheck::doubleBilling([$order], [451825]));
+    }
 }

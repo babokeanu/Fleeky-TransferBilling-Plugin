@@ -262,4 +262,51 @@ class TransferRunnerTest extends TestCase
         $this->assertContains('DOUBLE_BILLING', $results['FL-AM']['stops']);
         $this->assertFalse($plenty->logged('elasticSync')[0][3]['contactSearch']['idsDescending']);
     }
+
+    /**
+     * Review findings: with a billed registry (from v0.2), deleted transfers are credited, added positions billed, and the
+     * search reaches back to the billed month.
+     */
+    public function testCorrectionsAgainstTheBilledRegistry()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config['route1.billFrom'] = '2026-10-01';
+        $plenty->storage->objects['diagnose/state/FL/billed.json'] = json_encode(['transfers' => [
+            '438078' => ['route' => 'FL-AM', 'period' => '2026-10', 'invoiceNumber' => 'RE-10', 'lines' => [
+                ['variationId' => 2093, 'quantity' => 300, 'unitTT' => 75600, 'number' => 'x', 'name' => 'Magic Lip'],
+            ]],
+            '999999' => ['route' => 'FL-AM', 'period' => '2026-10', 'invoiceNumber' => 'RE-10', 'lines' => [
+                ['variationId' => 2143, 'quantity' => 10, 'unitTT' => 20600, 'number' => 'FL-80924', 'name' => 'Vliesstreifen 20er'],
+            ]],
+            '444758' => ['route' => 'FL-AM', 'period' => '2026-12', 'invoiceNumber' => 'later', 'lines' => []],
+        ]]);
+        $variation = null;
+        foreach ($plenty->transfers as $k => $t) {
+            if ($t['id'] === 438078) {
+                $variation = $t['orderItems'][0]['itemVariationId'];
+                $plenty->transfers[$k]['orderItems'][] = ['id' => 1, 'typeId' => 1, 'itemVariationId' => 1279, 'quantity' => 2, 'orderItemName' => 'Wax Kit Heater', 'amounts' => []];
+            }
+        }
+        $registry = json_decode($plenty->storage->objects['diagnose/state/FL/billed.json'], true);
+        $registry['transfers']['438078']['lines'][0]['variationId'] = $variation;
+        $plenty->storage->objects['diagnose/state/FL/billed.json'] = json_encode($registry);
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11'];
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+
+        $summary = $plenty->logged('diagnoseSummary')[0][3];
+        $this->assertSame([2, 0, [999999], [], 1], [$summary['corrections']['checked'], $summary['corrections']['unchanged'], $summary['corrections']['deleted'], $summary['corrections']['moved'], $summary['corrections']['newPositions']]);
+        // November 972.63 + catch-ups from October without 438078 (4,143.03 − 2,268.00 = 1,875.03) + 2 × 18.905 (added
+        // heater) − 10 × 2.06 (deleted 999999) = 2,864.87; 444758 is billed in a later month and ignored here.
+        $this->assertSame(97263 + 187503 + 3781 - 2060, $results['FL-AM']['netCents']);
+        $this->assertSame([5, 3, 2], [$summary['bill']['transfers'], $summary['bill']['catchUp'], $summary['bill']['corrections']]);
+    }
+
+    public function testRegistryBeforeKeepsOnlyEarlierMonthsOfTheRoute()
+    {
+        $registry = ['transfers' => [
+            '1' => ['route' => 'FL-AM', 'period' => '2026-11'], '2' => ['route' => 'FL-AM', 'period' => '2026-12'],
+            '3' => ['route' => 'SB-AM', 'period' => '2026-11'], '4' => 'kaputt',
+        ]];
+        $this->assertSame(['transfers' => ['1' => ['route' => 'FL-AM', 'period' => '2026-11']]], \FleekyTransferBilling\Services\TransferRunner::registryBefore($registry, 'FL-AM', '2026-12'));
+    }
 }

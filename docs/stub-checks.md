@@ -96,7 +96,16 @@ Stand: 11.12.2026, v0.1.0.
 - **(m) Doppelabrechnung.** Gesucht wird unter den Aufträgen des empfangenden Kontakts (29439 bzw. 134850) nach Eigenschaft 7 = Umbuchungs-ID. Ein Auftrag auf einem anderen Kontakt würde nicht gefunden. Ab v0.2 zusätzlich Suche über den Filter `externalOrderId` (live bestätigt per REST, im Plugin UNVERIFIED).
 - **(n) Vorbelegung im Code.** `config.json` kann keine Werte abhängig von „eigenes System“ vorbelegen. Die Felder bleiben leer, das Plugin setzt die Werte aus `SystemDefaults` ein (Vorgabe 7.2 erlaubt das). „Strecke“ und „Strecke aktiv“ haben die Option „Automatisch“.
 - **(o) Mandantenprüfung** in v0.1 nur: Name lesbar. Ob eine Rechnungsvorlage mit den Daten der Skinboom GmbH existiert, zeigt v0.2 (Testrechnung).
+- **(q) Korrekturen (aus dem ersten Review, 11.12.2026).** Ein abgerechneter Transfer, der in der vollständigen Suche fehlt, gilt als gelöscht und wird voll gutgeschrieben; das Suchfenster reicht dafür bis zum ältesten abgerechneten Monat der Strecke zurück. Wechselt ein abgerechneter Transfer die Lager, wird er ebenfalls voll gutgeschrieben (Vorgabe schweigt dazu; Entscheidung Keanu). Neue Positionen werden als „Korrektur“ zum Preis von Erfassung/Lauftag abgerechnet, ungültige Mengen stoppen (`INVALID_QUANTITY`), statt eine Gutschrift auszulösen. Ein Monat korrigiert nur Rechnungen früherer Monate. Ein Preis, der netto auf 0,00 € rundet, ist `ZERO_PRICE`. Ohne Dokumente in der Antwort gilt Eigenschaft 33 als aktive Rechnung (`DOUBLE_BILLING`, fail closed). „Anzahl Umbuchungen“ zählt keine reinen Korrekturen.
 - **(p) Tageserfassung auch an Nicht-Lauftagen**, deshalb täglich bis zu fünf Log-Einträge (`heartbeat`, `runStarted`, `systemInfo`, `dailyCapture`, `runFinished`).
+
+## 5a. Pflichtpunkte für v0.2 (aus den Reviews vom 11.12.2026)
+
+1. Vor einer Gutschrift für einen gelöschten Transfer (Korrektur) mit `findById` bestätigen, dass er wirklich fehlt.
+2. Doppelabrechnung zusätzlich über den Filter `externalOrderId` = Umbuchungs-ID ohne Kontakt-Einschränkung suchen (Vorgabe 5.9), bisher nur Kontakt 29439/134850 (m).
+3. Vor dem Abrechnen von Monat M prüfen, dass jeder frühere Monat mit `order_created`/`invoice_created` auch `invoice_verified` und den Eintrag im Verzeichnis hat; sonst STOPP (sonst kämen seine Umbuchungen als Nachtrag noch einmal).
+4. Entscheiden, aus welchem Ordner TEST/LIVE die Tageserfassung lesen (d): Heute schreibt die Erfassung unter den Ordner des globalen Modus, die Diagnose liest den Ordner des Strecken-Modus. Ab v0.2 eine gemeinsame Erfassung oder ein STOPP, wenn für einen abzurechnenden Monat keine Erfassung vorliegt.
+5. `CounterpartMatcher::checkArchive` (v0.3) muss den Stichtag und wegen Preis 0 fehlende Positionen der Gegenseite berücksichtigen, sonst meldet es fälschlich `COUNTERPART_MISMATCH`.
 
 ## 6. Live-Tests v0.1 (Abnahme: Leistungsmonat 11/2026 in beiden Systemen)
 
