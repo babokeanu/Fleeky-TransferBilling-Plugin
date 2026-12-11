@@ -1,0 +1,132 @@
+<?php
+
+namespace FleekyTransferBilling\Helpers;
+
+/**
+ * Corrections of transfers that were already billed (spec 5.8 point 3): only the difference is billed, plus or minus,
+ * at the price of the first invoice, as a line "Korrektur" that names that invoice. Never a reversal, never a
+ * correction invoice (spec 3 "Nachträge").
+ *
+ * Registry (state/<system>/billed.json, written from v0.2 after invoice_verified):
+ *   ['transfers' => [transferId => ['route', 'period', 'invoiceNumber', 'lines' => [['variationId', 'quantity',
+ *    'unitTT', 'number', 'name'], ...]]]]
+ * The quantities in the registry are what has been billed so far, corrections included (the registry is updated after
+ * every verified invoice).
+ */
+class CorrectionCalculator
+{
+    const SOURCE_FIRST_INVOICE = 'erste Rechnung';
+
+    /**
+     * @param array $registry billed registry (see above)
+     * @param array $current transferId => normalized transfer, or null if the transfer was looked up and no longer
+     *                       exists (deleted). Transfers not in $current were not looked up and are skipped.
+     * @return array ['lines' => correction lines (archive line format), 'newVariations' => [['transferId',
+     *               'variationId', 'quantity', 'invoiceNumber']] (positions added after billing, priced by the caller),
+     *               'checked' => int, 'unchanged' => int]
+     */
+    public static function corrections(array $registry, array $current, string $route): array
+    {
+        $lines = [];
+        $newVariations = [];
+        $checked = 0;
+        $unchanged = 0;
+        $entries = is_array($registry['transfers'] ?? null) ? $registry['transfers'] : [];
+        ksort($entries);
+        foreach ($entries as $transferId => $entry) {
+            $transferId = (int)$transferId;
+            if (($entry['route'] ?? null) !== $route || !array_key_exists($transferId, $current)) {
+                continue;
+            }
+            $checked++;
+            $transfer = $current[$transferId];
+            $billed = self::billedQuantities($entry);
+            $gone = $transfer === null || TransferClassifier::isCancelled($transfer);
+            $now = $gone ? [] : self::currentQuantities($transfer);
+            $changed = false;
+            foreach ($billed as $variationId => $line) {
+                $diff = ($now[$variationId] ?? 0) - $line['quantity'];
+                if ($diff === 0) {
+                    continue;
+                }
+                $changed = true;
+                $lines[] = self::line($transferId, $transfer, $entry, $variationId, $line, $diff, $gone);
+            }
+            foreach ($now as $variationId => $quantity) {
+                if (!isset($billed[$variationId]) && $quantity !== 0) {
+                    $changed = true;
+                    $newVariations[] = [
+                        'transferId' => $transferId, 'variationId' => $variationId, 'quantity' => $quantity,
+                        'invoiceNumber' => (string)($entry['invoiceNumber'] ?? ''),
+                    ];
+                }
+            }
+            if (!$changed) {
+                $unchanged++;
+            }
+        }
+        return ['lines' => $lines, 'newVariations' => $newVariations, 'checked' => $checked, 'unchanged' => $unchanged];
+    }
+
+    /** @return array variationId => ['quantity' => int, 'unitTT' => int, 'number' => string, 'name' => string] */
+    private static function billedQuantities(array $entry): array
+    {
+        $billed = [];
+        foreach (is_array($entry['lines'] ?? null) ? $entry['lines'] : [] as $line) {
+            $variationId = (int)($line['variationId'] ?? 0);
+            if (!isset($billed[$variationId])) {
+                $billed[$variationId] = [
+                    'quantity' => 0, 'unitTT' => (int)($line['unitTT'] ?? 0),
+                    'number' => (string)($line['number'] ?? ''), 'name' => (string)($line['name'] ?? ''),
+                ];
+            }
+            $billed[$variationId]['quantity'] += (int)($line['quantity'] ?? 0);
+        }
+        ksort($billed);
+        return $billed;
+    }
+
+    /** @return int[] variationId => quantity of the item positions (whole numbers only) */
+    private static function currentQuantities(array $transfer): array
+    {
+        $now = [];
+        foreach ($transfer['items'] ?? [] as $item) {
+            if ((int)$item['typeId'] !== TransferNormalizer::ITEM_TYPE_VARIATION) {
+                continue;
+            }
+            $quantity = TransferPricing::wholeQuantity($item['quantity']);
+            $variationId = (int)$item['variationId'];
+            $now[$variationId] = ($now[$variationId] ?? 0) + ($quantity === null ? 0 : $quantity);
+        }
+        ksort($now);
+        return $now;
+    }
+
+    /** @param array|null $transfer */
+    private static function line(int $transferId, $transfer, array $entry, int $variationId, array $billed, int $diff, bool $gone): array
+    {
+        return [
+            'kind' => TransferClassifier::KIND_CORRECTION,
+            'transferId' => $transferId,
+            'bookingDay' => $transfer === null ? '' : TransferNormalizer::bookingDay($transfer),
+            'bookingDateSource' => $transfer === null ? '' : $transfer['bookingDateSource'],
+            'status' => $transfer === null ? 'gelöscht' : ($gone ? $transfer['statusId'] . ' (storniert)' : $transfer['statusId']),
+            'from' => $transfer === null ? null : $transfer['senderWarehouseId'],
+            'to' => $transfer === null ? null : $transfer['receiverWarehouseId'],
+            'variationId' => $variationId,
+            'number' => $billed['number'],
+            'name' => $billed['name'],
+            'quantity' => $diff,
+            'salesPrice' => 0,
+            'salesPriceIsGross' => true,
+            'netCents' => 0,
+            'unitTT' => $billed['unitTT'],
+            'lineTT' => $diff * $billed['unitTT'],
+            'priceSource' => self::SOURCE_FIRST_INVOICE,
+            'capturedOn' => null,
+            'orderPriceNet' => null,
+            'purchasePrice' => null,
+            'firstInvoice' => (string)($entry['invoiceNumber'] ?? ''),
+        ];
+    }
+}

@@ -8,9 +8,10 @@ use Plenty\Modules\Cloud\Storage\Models\StorageObject;
 use Plenty\Modules\Plugin\Storage\Contracts\StorageRepositoryContract;
 
 /**
- * Persists run state as JSON in the plugin storage (spec 5.7): state/<CC>/<YYYY-MM>.json, and the state of a test-order
- * run apart from it as state/_test/<orderId>-<CC>-<YYYY-MM>.json (docs/v02-design.md 4.1), so a test never touches the
- * state of a real month.
+ * Persists state as JSON in the plugin storage (spec 5.10), taken over from the Douglas plugin (spec 7.0):
+ * <root>state/<route>/<YYYY-MM>.json per route and month, <root>state/<system>/captured.json (capture index) and
+ * <root>state/<system>/billed.json (billed registry), with <root> = diagnose/, test/ or "" by mode (Mode::storageRoot).
+ * The run-wide files stay at the top level: state/_global.json, state/_lock.json, state/_heartbeat.json.
  *
  * UNVERIFIED: whether plugin storage is shared between plugin sets, overwrite semantics of uploadObject and
  * the behaviour of getObject on a missing key. doesObjectExist() is therefore always checked first.
@@ -27,7 +28,6 @@ class StateStore
     const LOCK_KEY = 'state/_lock.json';
     const PROBE_KEY = 'state/_probe.json';
     const HEARTBEAT_KEY = 'state/_heartbeat.json';
-    const TEST_STATE_PREFIX = 'state/_test/';
 
     /** A lock older than this is considered stale (crashed run). */
     const LOCK_STALE_SECONDS = 3000;
@@ -53,22 +53,22 @@ class StateStore
         $this->unguarded = $unguarded;
     }
 
-    public static function stateKey(string $country, string $period): string
+    /** <root>state/<route>/<YYYY-MM>.json */
+    public static function stateKey(string $root, string $route, string $period): string
     {
-        return 'state/' . $country . '/' . $period . '.json';
+        return $root . 'state/' . $route . '/' . $period . '.json';
     }
 
-    /**
-     * State of a test-order run (general.testOrderId), never mixed with stateKey().
-     *
-     * @throws \InvalidArgumentException if the order id is not positive
-     */
-    public static function testStateKey(int $orderId, string $country, string $period): string
+    /** <root>state/<system>/captured.json: what the daily capture has seen (spec 5.1). */
+    public static function captureIndexKey(string $root, string $system): string
     {
-        if ($orderId <= 0) {
-            throw new \InvalidArgumentException('Test order id must be positive: ' . $orderId);
-        }
-        return self::TEST_STATE_PREFIX . $orderId . '-' . $country . '-' . $period . '.json';
+        return $root . 'state/' . $system . '/captured.json';
+    }
+
+    /** <root>state/<system>/billed.json: transfers billed with a verified invoice (spec 5.8, written from v0.2). */
+    public static function billedKey(string $root, string $system): string
+    {
+        return $root . 'state/' . $system . '/billed.json';
     }
 
     /**
@@ -78,54 +78,69 @@ class StateStore
      * @throws \RuntimeException if the state cannot be read or is not valid JSON
      * @throws \InvalidArgumentException if the stored state belongs to another country or period
      */
-    public function load(string $country, string $period): RunState
+    public function load(string $root, string $route, string $period): RunState
     {
-        $data = $this->readJson(self::stateKey($country, $period));
-        return $data === null ? RunState::create($country, $period) : RunState::fromArray($data, $country, $period);
-    }
-
-    /**
-     * Fresh read of the stored state for the claim protocol (docs/v02-design.md 4.7 steps 2 and 4, P4). Nothing is
-     * cached here, and unlike load() a missing object is not replaced by a fresh state: after the claim was saved,
-     * null means the storage lost it (STOP STATE_UNWRITABLE, no generate), never "no claim".
-     *
-     * @return RunState|null null if the state object does not exist
-     * @throws \RuntimeException|\InvalidArgumentException as load() for unreadable or foreign state
-     */
-    public function reload(string $country, string $period)
-    {
-        $data = $this->readJson(self::stateKey($country, $period));
-        return $data === null ? null : RunState::fromArray($data, $country, $period);
+        $data = $this->readJson(self::stateKey($root, $route, $period));
+        return $data === null ? RunState::create($route, $period) : RunState::fromArray($data, $route, $period);
     }
 
     /**
      * @throws \RuntimeException if the state cannot be encoded or the storage did not confirm the write
      */
-    public function save(RunState $state)
+    public function save(string $root, RunState $state)
     {
-        $this->writeJson(self::stateKey($state->country(), $state->period()), $state->toArray());
-    }
-
-    public function loadTest(int $orderId, string $country, string $period): RunState
-    {
-        $data = $this->readJson(self::testStateKey($orderId, $country, $period));
-        return $data === null ? RunState::create($country, $period) : RunState::fromArray($data, $country, $period);
+        $this->writeJson(self::stateKey($root, $state->route(), $state->period()), $state->toArray());
     }
 
     /**
-     * reload() for the test-order state.
+     * Any JSON object of the plugin (capture index, billed registry).
      *
-     * @return RunState|null null if the state object does not exist
+     * @return array|null null only if the object does not exist
+     * @throws \RuntimeException if it cannot be read or is not valid JSON
      */
-    public function reloadTest(int $orderId, string $country, string $period)
+    public function loadJson(string $key)
     {
-        $data = $this->readJson(self::testStateKey($orderId, $country, $period));
-        return $data === null ? null : RunState::fromArray($data, $country, $period);
+        return $this->readJson($key);
     }
 
-    public function saveTest(int $orderId, RunState $state)
+    /**
+     * @throws \RuntimeException if the data cannot be encoded or the storage did not confirm the write
+     */
+    public function saveJson(string $key, array $data)
     {
-        $this->writeJson(self::testStateKey($orderId, $state->country(), $state->period()), $state->toArray());
+        $this->writeJson($key, $data);
+    }
+
+    /**
+     * True if the object exists. Used by ArchiveService for write-once files.
+     *
+     * @throws \RuntimeException if the storage call failed or did not run
+     */
+    public function exists(string $key): bool
+    {
+        return $this->objectExists($key);
+    }
+
+    /**
+     * Raw text of an object (archive files).
+     *
+     * @return string|null null only if the object does not exist
+     * @throws \RuntimeException if the storage call failed or did not run
+     */
+    public function readText(string $key)
+    {
+        $read = $this->readRaw($key);
+        return $read['exists'] === true ? $read['body'] : null;
+    }
+
+    /**
+     * Writes raw text (archive files). Overwriting is not prevented here; ArchiveService checks exists() first.
+     *
+     * @throws \RuntimeException if the storage did not confirm the write
+     */
+    public function writeText(string $key, string $body)
+    {
+        $this->writeBody($key, $body);
     }
 
     /**
@@ -209,7 +224,7 @@ class StateStore
     }
 
     /**
-     * P4: called at the start of each write pipeline, so a long run does not look stale to the next tick. Rewrites
+     * Called at the start of each long step (Douglas P4), so a long run does not look stale to the next tick. Rewrites
      * 'since' with the owner this instance wrote; false (nothing written) if this instance holds no lock, or the
      * stored lock is missing, unreadable or owned by another run, or the write fails. Plugin storage has no atomic
      * compare-and-set: lockOwnedByThisRun() right before generating is the check that counts.
@@ -310,6 +325,23 @@ class StateStore
      */
     private function readJson(string $key)
     {
+        $read = $this->readRaw($key);
+        if ($read['exists'] !== true) {
+            return null;
+        }
+        $data = json_decode($read['body'], true);
+        if (!is_array($data)) {
+            throw new \RuntimeException('State object is not valid JSON: ' . $key);
+        }
+        return $data;
+    }
+
+    /**
+     * @return array ['exists' => bool, 'body' => string|null]
+     * @throws \RuntimeException if the storage call failed or did not run
+     */
+    private function readRaw(string $key): array
+    {
         $read = null;
         $this->runStorage(function () use ($key, &$read) {
             $read = ['exists' => null, 'body' => null, 'error' => null];
@@ -333,14 +365,7 @@ class StateStore
             }
             return $read;
         }, $read, 'read', $key);
-        if ($read['exists'] !== true) {
-            return null;
-        }
-        $data = json_decode($read['body'], true);
-        if (!is_array($data)) {
-            throw new \RuntimeException('State object is not valid JSON: ' . $key);
-        }
-        return $data;
+        return $read;
     }
 
     /**
@@ -349,10 +374,18 @@ class StateStore
      */
     private function writeJson(string $key, array $data)
     {
-        $body = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $body = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
         if ($body === false) {
             throw new \RuntimeException('State could not be encoded: ' . $key);
         }
+        $this->writeBody($key, $body);
+    }
+
+    /**
+     * @throws \RuntimeException if the upload failed, did not run or returned no StorageObject
+     */
+    private function writeBody(string $key, string $body)
+    {
         $written = null;
         $this->runStorage(function () use ($key, $body, &$written) {
             $written = ['ok' => false, 'error' => null];

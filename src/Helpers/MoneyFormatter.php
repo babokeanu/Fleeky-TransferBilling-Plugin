@@ -24,6 +24,25 @@ class MoneyFormatter
     }
 
     /**
+     * Integer division rounded half away from zero (commercial rounding), for any sign of the dividend and a positive
+     * divisor: 41175/100 → 412 (411.75), 41149/100 → 411, -2/4 → -1 (−0.5 away from zero).
+     *
+     * @throws \InvalidArgumentException if the divisor is not positive
+     */
+    public static function divRound(int $dividend, int $divisor): int
+    {
+        if ($divisor <= 0) {
+            throw new \InvalidArgumentException('Divisor must be positive: ' . $divisor);
+        }
+        $abs = self::absInt($dividend);
+        $quotient = self::divFloor($abs, $divisor);
+        if (($abs % $divisor) * 2 >= $divisor) {
+            $quotient++;
+        }
+        return $dividend < 0 ? -$quotient : $quotient;
+    }
+
+    /**
      * Converts an API amount (JSON number or numeric string with "." decimal separator) to cents.
      * Rounds half away from zero.
      *
