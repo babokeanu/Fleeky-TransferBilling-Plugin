@@ -1,0 +1,909 @@
+{
+  "formatVersion": 1,
+  "menu": {
+    "general": {
+      "label": "Config.tabGeneral",
+      "formFields": {
+        "general.mode": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.generalModeLabel",
+          "options": {
+            "defaultValue": "DIAGNOSE",
+            "tooltip": "Config.generalModeTooltip",
+            "selectBoxValues": [
+              {
+                "value": "DIAGNOSE",
+                "caption": "Config.modeDiagnose"
+              },
+              {
+                "value": "TEST",
+                "caption": "Config.modeTest"
+              },
+              {
+                "value": "LIVE",
+                "caption": "Config.modeLive"
+              }
+            ]
+          }
+        },
+        "general.ownSystem": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.generalOwnSystemLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.generalOwnSystemTooltip",
+            "selectBoxValues": [
+              {
+                "value": "",
+                "caption": "Config.ownSystemNone"
+              },
+              {
+                "value": "FL",
+                "caption": "Config.ownSystemFl"
+              },
+              {
+                "value": "AM",
+                "caption": "Config.ownSystemAm"
+              }
+            ]
+          }
+        },
+        "general.executionDay": {
+          "type": "inputNumber",
+          "required": false,
+          "label": "Config.generalExecutionDayLabel",
+          "options": {
+            "defaultValue": 1,
+            "tooltip": "Config.generalExecutionDayTooltip"
+          }
+        },
+        "general.forcePeriod": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.generalForcePeriodLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.generalForcePeriodTooltip"
+          }
+        },
+        "general.runToken": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.generalRunTokenLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.generalRunTokenTooltip"
+          }
+        },
+        "general.taxPercent": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.generalTaxPercentLabel",
+          "options": {
+            "defaultValue": "19"
+          }
+        },
+        "general.discountPercent": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.generalDiscountPercentLabel",
+          "options": {
+            "defaultValue": "50",
+            "tooltip": "Config.generalDiscountPercentTooltip"
+          }
+        },
+        "general.minStatus": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.generalMinStatusLabel",
+          "options": {
+            "defaultValue": "19.6",
+            "tooltip": "Config.generalMinStatusTooltip"
+          }
+        },
+        "general.cancelledStatuses": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.generalCancelledStatusesLabel",
+          "options": {
+            "defaultValue": "19.9",
+            "tooltip": "Config.generalCancelledStatusesTooltip"
+          }
+        },
+        "general.salesPriceGross": {
+          "type": "checkBox",
+          "required": false,
+          "label": "Config.generalSalesPriceGrossLabel",
+          "options": {
+            "defaultValue": "true"
+          }
+        },
+        "general.compareSalesPriceIds": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.generalCompareSalesPriceIdsLabel",
+          "options": {
+            "defaultValue": "2, 5"
+          }
+        },
+        "general.testAddress": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.generalTestAddressLabel",
+          "options": {
+            "defaultValue": ""
+          }
+        },
+        "general.testContactId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.generalTestContactIdLabel",
+          "options": {
+            "defaultValue": ""
+          }
+        }
+      }
+    },
+    "route1": {
+      "label": "Config.tabRoute1",
+      "formFields": {
+        "route1.code": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeCodeLabel",
+          "options": {
+            "defaultValue": "auto",
+            "tooltip": "Config.routeCodeTooltip1",
+            "selectBoxValues": [
+              {
+                "value": "auto",
+                "caption": "Config.routeCodeAuto"
+              },
+              {
+                "value": "FL-AM",
+                "caption": "Config.routeCodeFlAm"
+              },
+              {
+                "value": "SB-AM",
+                "caption": "Config.routeCodeSbAm"
+              },
+              {
+                "value": "AM-FL",
+                "caption": "Config.routeCodeAmFl"
+              }
+            ]
+          }
+        },
+        "route1.active": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeActiveLabel",
+          "options": {
+            "defaultValue": "auto",
+            "selectBoxValues": [
+              {
+                "value": "auto",
+                "caption": "Config.routeActiveAuto"
+              },
+              {
+                "value": "yes",
+                "caption": "Config.routeActiveYes"
+              },
+              {
+                "value": "no",
+                "caption": "Config.routeActiveNo"
+              }
+            ]
+          }
+        },
+        "route1.mode": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeModeLabel",
+          "options": {
+            "defaultValue": "DIAGNOSE",
+            "tooltip": "Config.routeModeTooltip",
+            "selectBoxValues": [
+              {
+                "value": "DIAGNOSE",
+                "caption": "Config.modeDiagnose"
+              },
+              {
+                "value": "TEST",
+                "caption": "Config.modeTest"
+              },
+              {
+                "value": "LIVE",
+                "caption": "Config.modeLive"
+              }
+            ]
+          }
+        },
+        "route1.senderWarehouseId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeSenderLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeEmptyTooltip"
+          }
+        },
+        "route1.receiverWarehouseId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeReceiverLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeEmptyTooltip"
+          }
+        },
+        "route1.plentyId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePlentyIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routePlentyIdTooltip"
+          }
+        },
+        "route1.contactId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeContactIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeContactIdTooltip"
+          }
+        },
+        "route1.placeholderVariationId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePlaceholderLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routePlaceholderTooltip"
+          }
+        },
+        "route1.salesPriceId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeSalesPriceIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeSalesPriceIdTooltip"
+          }
+        },
+        "route1.billFrom": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeBillFromLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeBillFromTooltip"
+          }
+        },
+        "route1.paymentMethodId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePaymentMethodIdLabel",
+          "options": {
+            "defaultValue": ""
+          }
+        },
+        "route1.mailTo": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeMailToLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeMailTooltip"
+          }
+        },
+        "route1.mailCc": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeMailCcLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeMailTooltip"
+          }
+        }
+      }
+    },
+    "route2": {
+      "label": "Config.tabRoute2",
+      "formFields": {
+        "route2.code": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeCodeLabel",
+          "options": {
+            "defaultValue": "auto",
+            "tooltip": "Config.routeCodeTooltip2",
+            "selectBoxValues": [
+              {
+                "value": "auto",
+                "caption": "Config.routeCodeAuto"
+              },
+              {
+                "value": "FL-AM",
+                "caption": "Config.routeCodeFlAm"
+              },
+              {
+                "value": "SB-AM",
+                "caption": "Config.routeCodeSbAm"
+              },
+              {
+                "value": "AM-FL",
+                "caption": "Config.routeCodeAmFl"
+              }
+            ]
+          }
+        },
+        "route2.active": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeActiveLabel",
+          "options": {
+            "defaultValue": "auto",
+            "selectBoxValues": [
+              {
+                "value": "auto",
+                "caption": "Config.routeActiveAuto"
+              },
+              {
+                "value": "yes",
+                "caption": "Config.routeActiveYes"
+              },
+              {
+                "value": "no",
+                "caption": "Config.routeActiveNo"
+              }
+            ]
+          }
+        },
+        "route2.mode": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeModeLabel",
+          "options": {
+            "defaultValue": "DIAGNOSE",
+            "tooltip": "Config.routeModeTooltip",
+            "selectBoxValues": [
+              {
+                "value": "DIAGNOSE",
+                "caption": "Config.modeDiagnose"
+              },
+              {
+                "value": "TEST",
+                "caption": "Config.modeTest"
+              },
+              {
+                "value": "LIVE",
+                "caption": "Config.modeLive"
+              }
+            ]
+          }
+        },
+        "route2.senderWarehouseId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeSenderLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeEmptyTooltip"
+          }
+        },
+        "route2.receiverWarehouseId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeReceiverLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeEmptyTooltip"
+          }
+        },
+        "route2.plentyId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePlentyIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routePlentyIdTooltip"
+          }
+        },
+        "route2.contactId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeContactIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeContactIdTooltip"
+          }
+        },
+        "route2.placeholderVariationId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePlaceholderLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routePlaceholderTooltip"
+          }
+        },
+        "route2.salesPriceId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeSalesPriceIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeSalesPriceIdTooltip"
+          }
+        },
+        "route2.billFrom": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeBillFromLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeBillFromTooltip"
+          }
+        },
+        "route2.paymentMethodId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePaymentMethodIdLabel",
+          "options": {
+            "defaultValue": ""
+          }
+        },
+        "route2.mailTo": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeMailToLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeMailTooltip"
+          }
+        },
+        "route2.mailCc": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeMailCcLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeMailTooltip"
+          }
+        }
+      }
+    },
+    "route3": {
+      "label": "Config.tabRoute3",
+      "formFields": {
+        "route3.code": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeCodeLabel",
+          "options": {
+            "defaultValue": "auto",
+            "tooltip": "Config.routeCodeTooltip3",
+            "selectBoxValues": [
+              {
+                "value": "auto",
+                "caption": "Config.routeCodeAuto"
+              },
+              {
+                "value": "FL-AM",
+                "caption": "Config.routeCodeFlAm"
+              },
+              {
+                "value": "SB-AM",
+                "caption": "Config.routeCodeSbAm"
+              },
+              {
+                "value": "AM-FL",
+                "caption": "Config.routeCodeAmFl"
+              }
+            ]
+          }
+        },
+        "route3.active": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeActiveLabel",
+          "options": {
+            "defaultValue": "auto",
+            "selectBoxValues": [
+              {
+                "value": "auto",
+                "caption": "Config.routeActiveAuto"
+              },
+              {
+                "value": "yes",
+                "caption": "Config.routeActiveYes"
+              },
+              {
+                "value": "no",
+                "caption": "Config.routeActiveNo"
+              }
+            ]
+          }
+        },
+        "route3.mode": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeModeLabel",
+          "options": {
+            "defaultValue": "DIAGNOSE",
+            "tooltip": "Config.routeModeTooltip",
+            "selectBoxValues": [
+              {
+                "value": "DIAGNOSE",
+                "caption": "Config.modeDiagnose"
+              },
+              {
+                "value": "TEST",
+                "caption": "Config.modeTest"
+              },
+              {
+                "value": "LIVE",
+                "caption": "Config.modeLive"
+              }
+            ]
+          }
+        },
+        "route3.senderWarehouseId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeSenderLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeEmptyTooltip"
+          }
+        },
+        "route3.receiverWarehouseId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeReceiverLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeEmptyTooltip"
+          }
+        },
+        "route3.plentyId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePlentyIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routePlentyIdTooltip"
+          }
+        },
+        "route3.contactId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeContactIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeContactIdTooltip"
+          }
+        },
+        "route3.placeholderVariationId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePlaceholderLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routePlaceholderTooltip"
+          }
+        },
+        "route3.salesPriceId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeSalesPriceIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeSalesPriceIdTooltip"
+          }
+        },
+        "route3.billFrom": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeBillFromLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeBillFromTooltip"
+          }
+        },
+        "route3.paymentMethodId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePaymentMethodIdLabel",
+          "options": {
+            "defaultValue": ""
+          }
+        },
+        "route3.mailTo": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeMailToLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeMailTooltip"
+          }
+        },
+        "route3.mailCc": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeMailCcLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeMailTooltip"
+          }
+        }
+      }
+    },
+    "route4": {
+      "label": "Config.tabRoute4",
+      "formFields": {
+        "route4.code": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeCodeLabel",
+          "options": {
+            "defaultValue": "auto",
+            "tooltip": "Config.routeCodeTooltip4",
+            "selectBoxValues": [
+              {
+                "value": "auto",
+                "caption": "Config.routeCodeAuto"
+              },
+              {
+                "value": "FL-AM",
+                "caption": "Config.routeCodeFlAm"
+              },
+              {
+                "value": "SB-AM",
+                "caption": "Config.routeCodeSbAm"
+              },
+              {
+                "value": "AM-FL",
+                "caption": "Config.routeCodeAmFl"
+              }
+            ]
+          }
+        },
+        "route4.active": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeActiveLabel",
+          "options": {
+            "defaultValue": "auto",
+            "selectBoxValues": [
+              {
+                "value": "auto",
+                "caption": "Config.routeActiveAuto"
+              },
+              {
+                "value": "yes",
+                "caption": "Config.routeActiveYes"
+              },
+              {
+                "value": "no",
+                "caption": "Config.routeActiveNo"
+              }
+            ]
+          }
+        },
+        "route4.mode": {
+          "type": "selectBox",
+          "required": false,
+          "label": "Config.routeModeLabel",
+          "options": {
+            "defaultValue": "DIAGNOSE",
+            "tooltip": "Config.routeModeTooltip",
+            "selectBoxValues": [
+              {
+                "value": "DIAGNOSE",
+                "caption": "Config.modeDiagnose"
+              },
+              {
+                "value": "TEST",
+                "caption": "Config.modeTest"
+              },
+              {
+                "value": "LIVE",
+                "caption": "Config.modeLive"
+              }
+            ]
+          }
+        },
+        "route4.senderWarehouseId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeSenderLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeEmptyTooltip"
+          }
+        },
+        "route4.receiverWarehouseId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeReceiverLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeEmptyTooltip"
+          }
+        },
+        "route4.plentyId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePlentyIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routePlentyIdTooltip"
+          }
+        },
+        "route4.contactId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeContactIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeContactIdTooltip"
+          }
+        },
+        "route4.placeholderVariationId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePlaceholderLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routePlaceholderTooltip"
+          }
+        },
+        "route4.salesPriceId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeSalesPriceIdLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeSalesPriceIdTooltip"
+          }
+        },
+        "route4.billFrom": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeBillFromLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeBillFromTooltip"
+          }
+        },
+        "route4.paymentMethodId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routePaymentMethodIdLabel",
+          "options": {
+            "defaultValue": ""
+          }
+        },
+        "route4.mailTo": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeMailToLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeMailTooltip"
+          }
+        },
+        "route4.mailCc": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.routeMailCcLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.routeMailTooltip"
+          }
+        }
+      }
+    },
+    "inbound": {
+      "label": "Config.tabInbound",
+      "formFields": {
+        "inbound.flAmSupplierContactId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.inboundFlAmLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.inboundTooltip"
+          }
+        },
+        "inbound.sbAmSupplierContactId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.inboundSbAmLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.inboundTooltip"
+          }
+        },
+        "inbound.amFlSupplierContactId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.inboundAmFlLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.inboundTooltip"
+          }
+        }
+      }
+    },
+    "remote": {
+      "label": "Config.tabRemote",
+      "formFields": {
+        "remote.baseUrl": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.remoteBaseUrlLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.remoteBaseUrlTooltip"
+          }
+        },
+        "remote.user": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.remoteUserLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.remoteUserTooltip"
+          }
+        },
+        "remote.password": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.remotePasswordLabel",
+          "options": {
+            "defaultValue": "",
+            "isPassword": true
+          }
+        }
+      }
+    },
+    "mail": {
+      "label": "Config.tabMail",
+      "formFields": {
+        "mail.to": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.mailToLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.mailToTooltip"
+          }
+        },
+        "mail.cc": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.mailCcLabel",
+          "options": {
+            "defaultValue": "",
+            "tooltip": "Config.mailCcTooltip"
+          }
+        },
+        "mail.templateId": {
+          "type": "inputText",
+          "required": false,
+          "label": "Config.mailTemplateIdLabel",
+          "options": {
+            "defaultValue": ""
+          }
+        }
+      }
+    }
+  }
+}
