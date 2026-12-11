@@ -1,0 +1,24 @@
+{
+  "name": "FleekyTransferBilling",
+  "namespace": "FleekyTransferBilling",
+  "type": "general",
+  "version": "0.1.0",
+  "description": "Monatliche Sammelrechnungen für Warenumbuchungen zwischen Fleeky, Skinboom und Augenmanufaktur. v0.1: Diagnose, nur lesen.",
+  "shortDescription": {
+    "de": "Umbuchungsrechnungen FL/SB/AM automatisieren (privat, Fleeky GmbH)",
+    "en": "Automate stock transfer invoices FL/SB/AM (private, Fleeky GmbH)"
+  },
+  "author": "Fleeky GmbH",
+  "email": "sales@fleeky.de",
+  "authorIcon": "icon_author_xs.png",
+  "pluginIcon": "icon_plugin_xs.png",
+  "isClosedSource": true,
+  "license": "proprietary",
+  "serviceProvider": "FleekyTransferBilling\\Providers\\FleekyTransferBillingServiceProvider",
+  "platform": {
+    "php": ">=7.3 <8.1"
+  },
+  "require": {},
+  "dependencies": {},
+  "runOnBuild": []
+}

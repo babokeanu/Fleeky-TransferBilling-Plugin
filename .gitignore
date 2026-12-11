@@ -1,0 +1,19 @@
+# Local development only — never part of the plugin build
+/vendor/
+/composer.lock
+/.phpunit.result.cache
+/.phpunit.cache/
+/build/
+/coverage/
+
+# Secrets / local overrides (never commit API keys, FTP/SMTP passwords)
+.env
+.env.*
+*.local.json
+/tests/fixtures/real/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp

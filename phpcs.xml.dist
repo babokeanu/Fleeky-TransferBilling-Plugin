@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<ruleset name="FleekyTransferBilling-PHPCompatibility">
+  <description>Plugin code must run on Plenty's PHP runtime (plugin.json platform: &gt;=7.3 &lt;8.1).</description>
+  <file>src</file>
+  <file>resources/lib</file>
+  <arg name="extensions" value="php"/>
+  <arg value="sp"/>
+  <config name="testVersion" value="7.3-8.0"/>
+  <rule ref="PHPCompatibility"/>
+</ruleset>
