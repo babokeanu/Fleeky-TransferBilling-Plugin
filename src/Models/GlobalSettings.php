@@ -31,6 +31,10 @@ class GlobalSettings
     public $minStatus;
     /** @var int minimum status in hundredths (1960) */
     public $minStatusHundredths;
+    /** @var int[] statuses (hundredths) that count as cancelled although >= the minimum, default 19.9 */
+    public $cancelledStatuses = [];
+    /** @var string[] the same as configured text, e.g. ["19.9"] */
+    public $cancelledStatusTexts = [];
     /** @var bool the sales price is stored gross (spec 5.3) */
     public $salesPriceGross = true;
     /** @var int[] sales price IDs logged for comparison (2, 5) */
@@ -71,6 +75,7 @@ class GlobalSettings
             'taxPercent' => $this->taxPercent,
             'discountPercent' => $this->discountPercent,
             'minStatus' => $this->minStatus,
+            'cancelledStatuses' => $this->cancelledStatusTexts,
             'salesPriceGross' => $this->salesPriceGross,
             'compareSalesPriceIds' => $this->compareSalesPriceIds,
             'testAddressSet' => $this->testAddress !== '',

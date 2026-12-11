@@ -62,6 +62,19 @@ class PluginConfig
         }
         $s->minStatus = (string)TransferNormalizer::statusText($statusRaw === '' ? SystemDefaults::DEFAULT_MIN_STATUS : $statusRaw);
         $s->minStatusHundredths = (int)$status;
+        $cancelledRaw = ConfigValue::string($this->get('general.cancelledStatuses', '19.9'));
+        foreach (preg_split('/[,;\s]+/', $cancelledRaw) as $part) {
+            if (trim($part) === '') {
+                continue;
+            }
+            $hundredths = TransferNormalizer::statusHundredths($part);
+            if ($hundredths === null) {
+                $s->problems['general.cancelledStatuses'] = 'not a list of statuses like 19.9';
+                continue;
+            }
+            $s->cancelledStatuses[] = $hundredths;
+            $s->cancelledStatusTexts[] = (string)TransferNormalizer::statusText($part);
+        }
         $s->salesPriceGross = ConfigValue::bool($this->get('general.salesPriceGross', 'true'), true);
         $s->compareSalesPriceIds = $this->idList('general.compareSalesPriceIds', SystemDefaults::DEFAULT_COMPARE_SALES_PRICE_IDS, $s->problems);
         $s->testAddress = $this->singleEmail('general.testAddress', $s->problems);

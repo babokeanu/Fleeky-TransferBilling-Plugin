@@ -268,7 +268,7 @@ class TransferRunner
         $pairs = $this->routePairs($global);
         $registry = $this->billed->load($root, $global->ownSystem);
         $billedIds = BilledRegistry::billedIds($registry, $route->code);
-        $selection = TransferClassifier::select($search['transfers'], $pairs, $route->code, $period, $global->minStatusHundredths, $route->billFrom, $billedIds);
+        $selection = TransferClassifier::select($search['transfers'], $pairs, $route->code, $period, $global->minStatusHundredths, $route->billFrom, $billedIds, $global->cancelledStatuses);
         $overview = TransferClassifier::overview($search['transfers'], $pairs, $period);
 
         $variationIds = [];
@@ -300,7 +300,7 @@ class TransferRunner
                 $current[(int)$transfer['id']] = $transfer;
             }
         }
-        $corrections = CorrectionCalculator::corrections($registry, $current, $route->code);
+        $corrections = CorrectionCalculator::corrections($registry, $current, $route->code, $global->cancelledStatuses);
         $lines = array_merge($bill['lines'], $corrections['lines']);
         $totals = ArchiveBuilder::totals($lines, $global->taxPercent);
         $monthTotals = ArchiveBuilder::totals($monthAll['lines'], $global->taxPercent);
@@ -703,7 +703,7 @@ class TransferRunner
                 $context['login'] = $login;
                 if ($login['ok']) {
                     $remote = $this->counterpart->transfers($start, $end);
-                    $expected = CounterpartMatcher::outboundLines($remote['transfers'], $foreign, $period, $global->minStatusHundredths);
+                    $expected = CounterpartMatcher::outboundLines($remote['transfers'], $foreign, $period, $global->minStatusHundredths, $global->cancelledStatuses);
                     $match = CounterpartMatcher::match($expected, $actual);
                     $perRoute = [];
                     foreach ($expected as $line) {

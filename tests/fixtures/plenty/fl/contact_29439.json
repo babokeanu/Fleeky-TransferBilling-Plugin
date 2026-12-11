@@ -1,0 +1,1273 @@
+{
+ "_source": "Fleeky-System 49768, Aufträge Kontakt 29439 (Augenmanufaktur) ab 2026-09-01 mit Dokumenten, gelesen 11.12.2026, ohne Adressen",
+ "entries": [
+  {
+   "id": 452052,
+   "typeId": 1,
+   "statusId": 7.99,
+   "statusName": "7.99 | [7.99] Ohne Warenausgang",
+   "plentyId": 49768,
+   "referrerId": 0,
+   "createdAt": "2026-12-09T06:04:52+01:00",
+   "updatedAt": "2026-12-11T06:10:25+01:00",
+   "relations": [
+    {
+     "orderId": 452052,
+     "referenceType": "warehouse",
+     "referenceId": 107,
+     "relation": "sender"
+    },
+    {
+     "orderId": 452052,
+     "referenceType": "contact",
+     "referenceId": 29439,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 452052,
+     "typeId": 7,
+     "date": "2027-01-08T09:32:25+01:00"
+    },
+    {
+     "orderId": 452052,
+     "typeId": 2,
+     "date": "2026-12-09T06:04:52+01:00"
+    },
+    {
+     "orderId": 452052,
+     "typeId": 4,
+     "date": "2026-12-11T06:10:25+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 452052,
+     "typeId": 3,
+     "value": "6130"
+    },
+    {
+     "orderId": 452052,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 452052,
+     "typeId": 7,
+     "value": "451825"
+    },
+    {
+     "orderId": 452052,
+     "typeId": 66,
+     "value": "elastic_sync"
+    },
+    {
+     "orderId": 452052,
+     "typeId": 68,
+     "value": "internal"
+    },
+    {
+     "orderId": 452052,
+     "typeId": 1,
+     "value": "107"
+    },
+    {
+     "orderId": 452052,
+     "typeId": 2,
+     "value": "6"
+    },
+    {
+     "orderId": 452052,
+     "typeId": 33,
+     "value": "2020317287"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 1474799,
+     "orderId": 452052,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 450,
+     "orderItemName": "Wax Oil",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
+       "priceOriginalNet": 0,
+       "priceGross": 0,
+       "priceNet": 0,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1474800,
+     "orderId": 452052,
+     "typeId": 6,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Versandkosten",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
+       "priceOriginalNet": 0,
+       "priceGross": 0,
+       "priceNet": 0,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ],
+   "documents": [
+    {
+     "id": 859160,
+     "type": "invoice",
+     "number": 317248,
+     "numberWithPrefix": "2020317248",
+     "status": "done",
+     "createdAt": "2026-12-09T06:05:09+01:00"
+    },
+    {
+     "id": 859211,
+     "type": "reversal_document",
+     "number": 132113,
+     "numberWithPrefix": "0132113",
+     "status": "done",
+     "createdAt": "2026-12-09T09:32:12+01:00"
+    },
+    {
+     "id": 859212,
+     "type": "invoice",
+     "number": 317287,
+     "numberWithPrefix": "2020317287",
+     "status": "done",
+     "createdAt": "2026-12-09T09:32:38+01:00"
+    }
+   ]
+  },
+  {
+   "id": 446401,
+   "typeId": 1,
+   "statusId": 7.99,
+   "statusName": "7.99 | [7.99] Ohne Warenausgang",
+   "plentyId": 49768,
+   "referrerId": 0,
+   "createdAt": "2026-11-25T06:10:02+01:00",
+   "updatedAt": "2026-12-11T06:10:25+01:00",
+   "relations": [
+    {
+     "orderId": 446401,
+     "referenceType": "warehouse",
+     "referenceId": 107,
+     "relation": "sender"
+    },
+    {
+     "orderId": 446401,
+     "referenceType": "contact",
+     "referenceId": 29439,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 446401,
+     "typeId": 7,
+     "date": "2026-12-25T00:00:00+01:00"
+    },
+    {
+     "orderId": 446401,
+     "typeId": 2,
+     "date": "2026-11-25T06:10:02+01:00"
+    },
+    {
+     "orderId": 446401,
+     "typeId": 4,
+     "date": "2026-12-11T06:10:25+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 446401,
+     "typeId": 3,
+     "value": "6130"
+    },
+    {
+     "orderId": 446401,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 446401,
+     "typeId": 7,
+     "value": "446039"
+    },
+    {
+     "orderId": 446401,
+     "typeId": 66,
+     "value": "elastic_sync"
+    },
+    {
+     "orderId": 446401,
+     "typeId": 68,
+     "value": "internal"
+    },
+    {
+     "orderId": 446401,
+     "typeId": 1,
+     "value": "107"
+    },
+    {
+     "orderId": 446401,
+     "typeId": 2,
+     "value": "6"
+    },
+    {
+     "orderId": 446401,
+     "typeId": 33,
+     "value": "2020315537"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 1459166,
+     "orderId": 446401,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 50,
+     "orderItemName": "Vliesstreifen",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 4.9028,
+       "priceOriginalNet": 4.12,
+       "priceGross": 2.4514,
+       "priceNet": 2.06,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1459167,
+     "orderId": 446401,
+     "typeId": 6,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Versandkosten",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
+       "priceOriginalNet": 0,
+       "priceGross": 0,
+       "priceNet": 0,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ],
+   "documents": [
+    {
+     "id": 848157,
+     "type": "invoice",
+     "number": 315169,
+     "numberWithPrefix": "2020315169",
+     "status": "done",
+     "createdAt": "2026-11-25T06:10:18+01:00"
+    },
+    {
+     "id": 849625,
+     "type": "reversal_document",
+     "number": 132093,
+     "numberWithPrefix": "0132093",
+     "status": "done",
+     "createdAt": "2026-11-26T13:48:52+01:00"
+    },
+    {
+     "id": 849626,
+     "type": "invoice",
+     "number": 315537,
+     "numberWithPrefix": "2020315537",
+     "status": "done",
+     "createdAt": "2026-11-26T13:50:02+01:00"
+    }
+   ]
+  },
+  {
+   "id": 445020,
+   "typeId": 1,
+   "statusId": 7.99,
+   "statusName": "7.99 | [7.99] Ohne Warenausgang",
+   "plentyId": 49768,
+   "referrerId": 0,
+   "createdAt": "2026-11-21T06:04:16+01:00",
+   "updatedAt": "2026-12-11T06:10:25+01:00",
+   "relations": [
+    {
+     "orderId": 445020,
+     "referenceType": "warehouse",
+     "referenceId": 107,
+     "relation": "sender"
+    },
+    {
+     "orderId": 445020,
+     "referenceType": "contact",
+     "referenceId": 29439,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 445020,
+     "typeId": 7,
+     "date": "2026-12-24T21:39:41+01:00"
+    },
+    {
+     "orderId": 445020,
+     "typeId": 2,
+     "date": "2026-11-21T06:04:16+01:00"
+    },
+    {
+     "orderId": 445020,
+     "typeId": 4,
+     "date": "2026-12-11T06:10:25+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 445020,
+     "typeId": 3,
+     "value": "6130"
+    },
+    {
+     "orderId": 445020,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 445020,
+     "typeId": 7,
+     "value": "444758"
+    },
+    {
+     "orderId": 445020,
+     "typeId": 66,
+     "value": "elastic_sync"
+    },
+    {
+     "orderId": 445020,
+     "typeId": 68,
+     "value": "internal"
+    },
+    {
+     "orderId": 445020,
+     "typeId": 1,
+     "value": "107"
+    },
+    {
+     "orderId": 445020,
+     "typeId": 2,
+     "value": "6"
+    },
+    {
+     "orderId": 445020,
+     "typeId": 33,
+     "value": "2020315166"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 1455305,
+     "orderId": 445020,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 46,
+     "orderItemName": "Wax Kit Heater",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 44.9939,
+       "priceOriginalNet": 37.81,
+       "priceGross": 22.497,
+       "priceNet": 18.905,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1455306,
+     "orderId": 445020,
+     "typeId": 6,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Versandkosten",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
+       "priceOriginalNet": 0,
+       "priceGross": 0,
+       "priceNet": 0,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ],
+   "documents": [
+    {
+     "id": 845975,
+     "type": "invoice",
+     "number": 314742,
+     "numberWithPrefix": "2020314742",
+     "status": "done",
+     "createdAt": "2026-11-21T06:04:26+01:00"
+    },
+    {
+     "id": 847875,
+     "type": "reversal_document",
+     "number": 132092,
+     "numberWithPrefix": "0132092",
+     "status": "done",
+     "createdAt": "2026-11-24T21:39:25+01:00"
+    },
+    {
+     "id": 847876,
+     "type": "invoice",
+     "number": 315166,
+     "numberWithPrefix": "2020315166",
+     "status": "done",
+     "createdAt": "2026-11-24T21:40:18+01:00"
+    }
+   ]
+  },
+  {
+   "id": 438180,
+   "typeId": 1,
+   "statusId": 7.99,
+   "statusName": "7.99 | [7.99] Ohne Warenausgang",
+   "plentyId": 49768,
+   "referrerId": 0,
+   "createdAt": "2026-10-22T06:06:36+02:00",
+   "updatedAt": "2026-12-11T06:10:26+01:00",
+   "relations": [
+    {
+     "orderId": 438180,
+     "referenceType": "warehouse",
+     "referenceId": 107,
+     "relation": "sender"
+    },
+    {
+     "orderId": 438180,
+     "referenceType": "contact",
+     "referenceId": 29439,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 438180,
+     "typeId": 7,
+     "date": "2026-11-21T06:06:55+01:00"
+    },
+    {
+     "orderId": 438180,
+     "typeId": 2,
+     "date": "2026-10-22T06:06:36+02:00"
+    },
+    {
+     "orderId": 438180,
+     "typeId": 4,
+     "date": "2026-12-11T06:10:26+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 438180,
+     "typeId": 3,
+     "value": "6130"
+    },
+    {
+     "orderId": 438180,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 438180,
+     "typeId": 7,
+     "value": "438078"
+    },
+    {
+     "orderId": 438180,
+     "typeId": 66,
+     "value": "elastic_sync"
+    },
+    {
+     "orderId": 438180,
+     "typeId": 68,
+     "value": "internal"
+    },
+    {
+     "orderId": 438180,
+     "typeId": 1,
+     "value": "107"
+    },
+    {
+     "orderId": 438180,
+     "typeId": 2,
+     "value": "6"
+    },
+    {
+     "orderId": 438180,
+     "typeId": 33,
+     "value": "2020312670"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 1438044,
+     "orderId": 438180,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 300,
+     "orderItemName": "Magic Lip & Blush Tint",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 17.9928,
+       "priceOriginalNet": 15.12,
+       "priceGross": 8.9964,
+       "priceNet": 7.56,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1438046,
+     "orderId": 438180,
+     "typeId": 6,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Versandkosten",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
+       "priceOriginalNet": 0,
+       "priceGross": 0,
+       "priceNet": 0,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ],
+   "documents": [
+    {
+     "id": 833591,
+     "type": "invoice",
+     "number": 312670,
+     "numberWithPrefix": "2020312670",
+     "status": "done",
+     "createdAt": "2026-10-22T06:06:55+02:00"
+    }
+   ]
+  },
+  {
+   "id": 438179,
+   "typeId": 1,
+   "statusId": 7.99,
+   "statusName": "7.99 | [7.99] Ohne Warenausgang",
+   "plentyId": 49768,
+   "referrerId": 0,
+   "createdAt": "2026-10-22T06:06:34+02:00",
+   "updatedAt": "2026-12-11T06:10:25+01:00",
+   "relations": [
+    {
+     "orderId": 438179,
+     "referenceType": "warehouse",
+     "referenceId": 107,
+     "relation": "sender"
+    },
+    {
+     "orderId": 438179,
+     "referenceType": "contact",
+     "referenceId": 29439,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 438179,
+     "typeId": 7,
+     "date": "2026-11-21T06:06:53+01:00"
+    },
+    {
+     "orderId": 438179,
+     "typeId": 2,
+     "date": "2026-10-22T06:06:34+02:00"
+    },
+    {
+     "orderId": 438179,
+     "typeId": 4,
+     "date": "2026-12-11T06:10:25+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 438179,
+     "typeId": 3,
+     "value": "6130"
+    },
+    {
+     "orderId": 438179,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 438179,
+     "typeId": 7,
+     "value": "438081"
+    },
+    {
+     "orderId": 438179,
+     "typeId": 66,
+     "value": "elastic_sync"
+    },
+    {
+     "orderId": 438179,
+     "typeId": 68,
+     "value": "internal"
+    },
+    {
+     "orderId": 438179,
+     "typeId": 1,
+     "value": "107"
+    },
+    {
+     "orderId": 438179,
+     "typeId": 2,
+     "value": "6"
+    },
+    {
+     "orderId": 438179,
+     "typeId": 33,
+     "value": "2020312669"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 1438043,
+     "orderId": 438179,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 126,
+     "orderItemName": "Brow Fix",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 12.9948,
+       "priceOriginalNet": 10.92,
+       "priceGross": 6.4974,
+       "priceNet": 5.46,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1438045,
+     "orderId": 438179,
+     "typeId": 6,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Versandkosten",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
+       "priceOriginalNet": 0,
+       "priceGross": 0,
+       "priceNet": 0,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ],
+   "documents": [
+    {
+     "id": 833590,
+     "type": "invoice",
+     "number": 312669,
+     "numberWithPrefix": "2020312669",
+     "status": "done",
+     "createdAt": "2026-10-22T06:06:53+02:00"
+    }
+   ]
+  },
+  {
+   "id": 437032,
+   "typeId": 1,
+   "statusId": 7.99,
+   "statusName": "7.99 | [7.99] Ohne Warenausgang",
+   "plentyId": 49768,
+   "referrerId": 0,
+   "createdAt": "2026-10-16T06:09:59+02:00",
+   "updatedAt": "2026-12-11T06:10:26+01:00",
+   "relations": [
+    {
+     "orderId": 437032,
+     "referenceType": "warehouse",
+     "referenceId": 107,
+     "relation": "sender"
+    },
+    {
+     "orderId": 437032,
+     "referenceType": "contact",
+     "referenceId": 29439,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 437032,
+     "typeId": 7,
+     "date": "2026-11-15T06:10:15+01:00"
+    },
+    {
+     "orderId": 437032,
+     "typeId": 2,
+     "date": "2026-10-16T06:09:59+02:00"
+    },
+    {
+     "orderId": 437032,
+     "typeId": 4,
+     "date": "2026-12-11T06:10:26+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 437032,
+     "typeId": 3,
+     "value": "6130"
+    },
+    {
+     "orderId": 437032,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 437032,
+     "typeId": 7,
+     "value": "436856"
+    },
+    {
+     "orderId": 437032,
+     "typeId": 66,
+     "value": "elastic_sync"
+    },
+    {
+     "orderId": 437032,
+     "typeId": 68,
+     "value": "internal"
+    },
+    {
+     "orderId": 437032,
+     "typeId": 1,
+     "value": "107"
+    },
+    {
+     "orderId": 437032,
+     "typeId": 2,
+     "value": "6"
+    },
+    {
+     "orderId": 437032,
+     "typeId": 33,
+     "value": "2020312360"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 1435213,
+     "orderId": 437032,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 30,
+     "orderItemName": "Wax Kit Heater",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 44.9939,
+       "priceOriginalNet": 37.81,
+       "priceGross": 22.497,
+       "priceNet": 18.905,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1435215,
+     "orderId": 437032,
+     "typeId": 6,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Versandkosten",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
+       "priceOriginalNet": 0,
+       "priceGross": 0,
+       "priceNet": 0,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ],
+   "documents": [
+    {
+     "id": 831289,
+     "type": "invoice",
+     "number": 312360,
+     "numberWithPrefix": "2020312360",
+     "status": "done",
+     "createdAt": "2026-10-16T06:10:15+02:00"
+    }
+   ]
+  },
+  {
+   "id": 437031,
+   "typeId": 1,
+   "statusId": 7.99,
+   "statusName": "7.99 | [7.99] Ohne Warenausgang",
+   "plentyId": 49768,
+   "referrerId": 0,
+   "createdAt": "2026-10-16T06:09:58+02:00",
+   "updatedAt": "2026-12-11T06:10:26+01:00",
+   "relations": [
+    {
+     "orderId": 437031,
+     "referenceType": "warehouse",
+     "referenceId": 107,
+     "relation": "sender"
+    },
+    {
+     "orderId": 437031,
+     "referenceType": "contact",
+     "referenceId": 29439,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 437031,
+     "typeId": 7,
+     "date": "2026-11-15T06:10:12+01:00"
+    },
+    {
+     "orderId": 437031,
+     "typeId": 2,
+     "date": "2026-10-16T06:09:58+02:00"
+    },
+    {
+     "orderId": 437031,
+     "typeId": 4,
+     "date": "2026-12-11T06:10:26+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 437031,
+     "typeId": 3,
+     "value": "6130"
+    },
+    {
+     "orderId": 437031,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 437031,
+     "typeId": 7,
+     "value": "436898"
+    },
+    {
+     "orderId": 437031,
+     "typeId": 66,
+     "value": "elastic_sync"
+    },
+    {
+     "orderId": 437031,
+     "typeId": 68,
+     "value": "internal"
+    },
+    {
+     "orderId": 437031,
+     "typeId": 1,
+     "value": "107"
+    },
+    {
+     "orderId": 437031,
+     "typeId": 2,
+     "value": "6"
+    },
+    {
+     "orderId": 437031,
+     "typeId": 33,
+     "value": "2020312359"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 1435211,
+     "orderId": 437031,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 52,
+     "orderItemName": "Hair Tools",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 12.9948,
+       "priceOriginalNet": 10.92,
+       "priceGross": 6.4974,
+       "priceNet": 5.46,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1435212,
+     "orderId": 437031,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 40,
+     "orderItemName": "Ice Roller",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 19.992,
+       "priceOriginalNet": 16.8,
+       "priceGross": 9.996,
+       "priceNet": 8.4,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1435214,
+     "orderId": 437031,
+     "typeId": 6,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Versandkosten",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
+       "priceOriginalNet": 0,
+       "priceGross": 0,
+       "priceNet": 0,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ],
+   "documents": [
+    {
+     "id": 831288,
+     "type": "invoice",
+     "number": 312359,
+     "numberWithPrefix": "2020312359",
+     "status": "done",
+     "createdAt": "2026-10-16T06:10:13+02:00"
+    }
+   ]
+  },
+  {
+   "id": 427582,
+   "typeId": 1,
+   "statusId": 7.99,
+   "statusName": "7.99 | [7.99] Ohne Warenausgang",
+   "plentyId": 49768,
+   "referrerId": 0,
+   "createdAt": "2026-09-01T06:04:48+02:00",
+   "updatedAt": "2026-09-01T06:05:10+02:00",
+   "relations": [
+    {
+     "orderId": 427582,
+     "referenceType": "warehouse",
+     "referenceId": 107,
+     "relation": "sender"
+    },
+    {
+     "orderId": 427582,
+     "referenceType": "contact",
+     "referenceId": 29439,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 427582,
+     "typeId": 7,
+     "date": "2026-10-01T06:05:03+02:00"
+    },
+    {
+     "orderId": 427582,
+     "typeId": 2,
+     "date": "2026-09-01T06:04:48+02:00"
+    },
+    {
+     "orderId": 427582,
+     "typeId": 4,
+     "date": "2026-09-01T06:05:10+02:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 427582,
+     "typeId": 3,
+     "value": "6130"
+    },
+    {
+     "orderId": 427582,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 427582,
+     "typeId": 7,
+     "value": "427464"
+    },
+    {
+     "orderId": 427582,
+     "typeId": 66,
+     "value": "elastic_sync"
+    },
+    {
+     "orderId": 427582,
+     "typeId": 68,
+     "value": "internal"
+    },
+    {
+     "orderId": 427582,
+     "typeId": 1,
+     "value": "107"
+    },
+    {
+     "orderId": 427582,
+     "typeId": 2,
+     "value": "6"
+    },
+    {
+     "orderId": 427582,
+     "typeId": 33,
+     "value": "2020309115"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 1410918,
+     "orderId": 427582,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 100,
+     "orderItemName": "Magic Lip & Blush Tint",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 17.9928,
+       "priceOriginalNet": 15.12,
+       "priceGross": 8.9964,
+       "priceNet": 7.56,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1410919,
+     "orderId": 427582,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 50,
+     "orderItemName": "Magic Stripes",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 9.996,
+       "priceOriginalNet": 8.4,
+       "priceGross": 4.998,
+       "priceNet": 4.2,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1410920,
+     "orderId": 427582,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 50,
+     "orderItemName": "Magic Stripes",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 9.996,
+       "priceOriginalNet": 8.4,
+       "priceGross": 4.998,
+       "priceNet": 4.2,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1410921,
+     "orderId": 427582,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 300,
+     "orderItemName": "Brow Fix",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 12.9948,
+       "priceOriginalNet": 10.92,
+       "priceGross": 6.4974,
+       "priceNet": 5.46,
+       "surcharge": 0,
+       "discount": 50,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 1410922,
+     "orderId": 427582,
+     "typeId": 6,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Versandkosten",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
+       "priceOriginalNet": 0,
+       "priceGross": 0,
+       "priceNet": 0,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ],
+   "documents": [
+    {
+     "id": 814709,
+     "type": "invoice",
+     "number": 309115,
+     "numberWithPrefix": "2020309115",
+     "status": "done",
+     "createdAt": "2026-09-01T06:05:03+02:00"
+    }
+   ]
+  }
+ ]
+}

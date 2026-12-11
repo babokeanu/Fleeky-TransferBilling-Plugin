@@ -25,7 +25,7 @@ class CorrectionCalculator
      *               'variationId', 'quantity', 'invoiceNumber']] (positions added after billing, priced by the caller),
      *               'checked' => int, 'unchanged' => int]
      */
-    public static function corrections(array $registry, array $current, string $route): array
+    public static function corrections(array $registry, array $current, string $route, array $cancelled = TransferClassifier::DEFAULT_CANCELLED_STATUSES): array
     {
         $lines = [];
         $newVariations = [];
@@ -41,7 +41,7 @@ class CorrectionCalculator
             $checked++;
             $transfer = $current[$transferId];
             $billed = self::billedQuantities($entry);
-            $gone = $transfer === null || TransferClassifier::isCancelled($transfer);
+            $gone = $transfer === null || TransferClassifier::isCancelled($transfer, $cancelled);
             $now = $gone ? [] : self::currentQuantities($transfer);
             $changed = false;
             foreach ($billed as $variationId => $line) {

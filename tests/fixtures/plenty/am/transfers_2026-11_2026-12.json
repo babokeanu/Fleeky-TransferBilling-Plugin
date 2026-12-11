@@ -1,0 +1,351 @@
+{
+ "_source": "SYNTHETISCH aus Vorgabe Abschnitt 4, 5.3 und 5.9 (AM-Zugang war auf dem Mac mini nicht eingerichtet). Durch echte, anonymisierte AM-Daten ersetzen (GET /rest/orders?orderType=15 im AM-System 25661).",
+ "_synthetic": true,
+ "entries": [
+  {
+   "id": 900001,
+   "typeId": 15,
+   "statusId": 19.6,
+   "statusName": "19.6 | [19.6] Ware umgebucht",
+   "plentyId": 25661,
+   "referrerId": 0,
+   "createdAt": "2026-11-12T10:15:00+01:00",
+   "updatedAt": "2026-11-12T10:15:00+01:00",
+   "relations": [
+    {
+     "orderId": 900001,
+     "referenceType": "warehouse",
+     "referenceId": 116,
+     "relation": "sender"
+    },
+    {
+     "orderId": 900001,
+     "referenceType": "warehouse",
+     "referenceId": 112,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 900001,
+     "typeId": 2,
+     "date": "2026-11-12T10:15:00+01:00"
+    },
+    {
+     "orderId": 900001,
+     "typeId": 11,
+     "date": "2026-11-12T10:10:00+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 900001,
+     "typeId": 66,
+     "value": "Rest"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 9000010,
+     "orderId": 900001,
+     "typeId": 1,
+     "itemVariationId": 7921,
+     "quantity": 10,
+     "orderItemName": "AM Lash & Brow Elixir",
+     "warehouseId": 116,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 21.0,
+       "priceOriginalNet": 55.0,
+       "priceNet": 55.0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 900002,
+   "typeId": 15,
+   "statusId": 19.6,
+   "statusName": "19.6 | [19.6] Ware umgebucht",
+   "plentyId": 25661,
+   "referrerId": 0,
+   "createdAt": "2026-11-20T09:00:00+01:00",
+   "updatedAt": "2026-11-20T09:00:00+01:00",
+   "relations": [
+    {
+     "orderId": 900002,
+     "referenceType": "warehouse",
+     "referenceId": 112,
+     "relation": "sender"
+    },
+    {
+     "orderId": 900002,
+     "referenceType": "warehouse",
+     "referenceId": 116,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 900002,
+     "typeId": 2,
+     "date": "2026-11-20T09:00:00+01:00"
+    },
+    {
+     "orderId": 900002,
+     "typeId": 11,
+     "date": "2026-11-20T08:58:00+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 900002,
+     "typeId": 66,
+     "value": "Rest"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 9000020,
+     "orderId": 900002,
+     "typeId": 1,
+     "itemVariationId": 7921,
+     "quantity": 3,
+     "orderItemName": "AM Lash & Brow Elixir",
+     "warehouseId": 112,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 21.0,
+       "priceOriginalNet": 55.0,
+       "priceNet": 55.0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 900003,
+   "typeId": 15,
+   "statusId": 19.6,
+   "statusName": "19.6 | [19.6] Ware umgebucht",
+   "plentyId": 25661,
+   "referrerId": 0,
+   "createdAt": "2026-11-21T09:00:00+01:00",
+   "updatedAt": "2026-11-21T09:00:00+01:00",
+   "relations": [
+    {
+     "orderId": 900003,
+     "referenceType": "warehouse",
+     "referenceId": 116,
+     "relation": "sender"
+    },
+    {
+     "orderId": 900003,
+     "referenceType": "warehouse",
+     "referenceId": 113,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 900003,
+     "typeId": 2,
+     "date": "2026-11-21T09:00:00+01:00"
+    },
+    {
+     "orderId": 900003,
+     "typeId": 11,
+     "date": "2026-11-21T09:00:00+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 900003,
+     "typeId": 66,
+     "value": "Rest"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 9000030,
+     "orderId": 900003,
+     "typeId": 1,
+     "itemVariationId": 7921,
+     "quantity": 1,
+     "orderItemName": "AM Lash & Brow Elixir",
+     "warehouseId": 116,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 21.0,
+       "priceOriginalNet": 55.0,
+       "priceNet": 55.0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 900004,
+   "typeId": 15,
+   "statusId": 19.6,
+   "statusName": "19.6 | [19.6] Ware umgebucht",
+   "plentyId": 25661,
+   "referrerId": 0,
+   "createdAt": "2026-11-22T09:00:00+01:00",
+   "updatedAt": "2026-11-22T09:00:00+01:00",
+   "relations": [
+    {
+     "orderId": 900004,
+     "referenceType": "warehouse",
+     "referenceId": 110,
+     "relation": "sender"
+    },
+    {
+     "orderId": 900004,
+     "referenceType": "warehouse",
+     "referenceId": 111,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 900004,
+     "typeId": 2,
+     "date": "2026-11-22T09:00:00+01:00"
+    },
+    {
+     "orderId": 900004,
+     "typeId": 11,
+     "date": "2026-11-22T09:00:00+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 900004,
+     "typeId": 66,
+     "value": "Rest"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 9000040,
+     "orderId": 900004,
+     "typeId": 1,
+     "itemVariationId": 7921,
+     "quantity": 2,
+     "orderItemName": "AM Lash & Brow Elixir",
+     "warehouseId": 110,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 21.0,
+       "priceOriginalNet": 55.0,
+       "priceNet": 55.0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 900005,
+   "typeId": 15,
+   "statusId": 19.6,
+   "statusName": "19.6 | [19.6] Ware umgebucht",
+   "plentyId": 25661,
+   "referrerId": 0,
+   "createdAt": "2026-12-03T14:00:00+01:00",
+   "updatedAt": "2026-12-03T14:00:00+01:00",
+   "relations": [
+    {
+     "orderId": 900005,
+     "referenceType": "warehouse",
+     "referenceId": 116,
+     "relation": "sender"
+    },
+    {
+     "orderId": 900005,
+     "referenceType": "warehouse",
+     "referenceId": 112,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 900005,
+     "typeId": 2,
+     "date": "2026-12-03T14:00:00+01:00"
+    },
+    {
+     "orderId": 900005,
+     "typeId": 11,
+     "date": "2026-12-03T13:55:00+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 900005,
+     "typeId": 66,
+     "value": "Rest"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 9000050,
+     "orderId": 900005,
+     "typeId": 1,
+     "itemVariationId": 7921,
+     "quantity": 4,
+     "orderItemName": "AM Lash & Brow Elixir",
+     "warehouseId": 116,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 21.0,
+       "priceOriginalNet": 55.0,
+       "priceNet": 55.0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 9000051,
+     "orderId": 900005,
+     "typeId": 9,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Freitext",
+     "warehouseId": 116,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalNet": 1.0,
+       "priceNet": 1.0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

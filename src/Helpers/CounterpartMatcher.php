@@ -23,13 +23,13 @@ class CounterpartMatcher
      * @param array $routes code => ['senderWarehouseId', 'receiverWarehouseId']
      * @return array[] transferId, route, bookingDay, status, variationId, number, name, quantity, priceNet
      */
-    public static function outboundLines(array $transfers, array $routes, string $period, int $minHundredths): array
+    public static function outboundLines(array $transfers, array $routes, string $period, int $minHundredths, array $cancelled = TransferClassifier::DEFAULT_CANCELLED_STATUSES): array
     {
         $lines = [];
         foreach ($transfers as $transfer) {
             $class = TransferClassifier::classify($transfer, $routes);
             if ($class['class'] !== TransferClassifier::OUTBOUND || TransferNormalizer::bookingPeriod($transfer) !== $period
-                || !TransferClassifier::isBillableStatus($transfer, $minHundredths)) {
+                || !TransferClassifier::isBillableStatus($transfer, $minHundredths, $cancelled)) {
                 continue;
             }
             foreach (self::itemLines($transfer) as $line) {

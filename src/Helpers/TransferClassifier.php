@@ -28,6 +28,11 @@ class TransferClassifier
     /** Plenty status 8 "Storniert" (8.0–8.99); UNVERIFIED for transfer orders. */
     const CANCELLED_FROM = 800;
     const CANCELLED_TO = 900;
+    /**
+     * Statuses that mean "cancelled" although they are >= 19.6 (live FL 11.12.2026: 19.9 "Lieferung storniert",
+     * transfer 436879, never billed by elastic_sync). Configurable (general.cancelledStatuses), decision open for Keanu.
+     */
+    const DEFAULT_CANCELLED_STATUSES = [1990];
 
     /**
      * @return array ['class' => outbound|inbound|unmatched|internal, 'route' => route code or null]
@@ -58,16 +63,22 @@ class TransferClassifier
         return ['class' => self::INTERNAL, 'route' => null];
     }
 
-    public static function isBillableStatus(array $transfer, int $minHundredths): bool
+    /**
+     * @param int[] $cancelled statuses in hundredths that count as cancelled (DEFAULT_CANCELLED_STATUSES)
+     */
+    public static function isBillableStatus(array $transfer, int $minHundredths, array $cancelled = self::DEFAULT_CANCELLED_STATUSES): bool
     {
         $status = $transfer['statusHundredths'] ?? null;
-        return is_int($status) && $status >= $minHundredths && !self::isCancelled($transfer);
+        return is_int($status) && $status >= $minHundredths && !self::isCancelled($transfer, $cancelled);
     }
 
-    public static function isCancelled(array $transfer): bool
+    /**
+     * @param int[] $cancelled statuses in hundredths that count as cancelled in addition to 8.x
+     */
+    public static function isCancelled(array $transfer, array $cancelled = self::DEFAULT_CANCELLED_STATUSES): bool
     {
         $status = $transfer['statusHundredths'] ?? null;
-        return is_int($status) && $status >= self::CANCELLED_FROM && $status < self::CANCELLED_TO;
+        return is_int($status) && (($status >= self::CANCELLED_FROM && $status < self::CANCELLED_TO) || in_array($status, $cancelled, true));
     }
 
     /**
@@ -80,13 +91,14 @@ class TransferClassifier
      * - beforeCutoff, alreadyBilled: ids of monthAll transfers that are not billed for these reasons.
      * - statusPending: outbound of the route booked in the period or between $billFrom and the period, status below the
      *   minimum (counted and warned, billed once the status is reached, spec 5.2).
-     * - cancelled: ids of such transfers in status 8.
+     * - cancelled: ids of such transfers in status 8.x or a status of $cancelled (19.9 "Lieferung storniert").
      * - bookingConflicts: ids whose date 11 and createdAt lie in different months; noBookingDate: ids without a date.
      *
      * @param array[] $transfers normalized transfers
      * @param int[] $billedIds transfer ids in the billed registry
+     * @param int[] $cancelled cancelled statuses in hundredths (see isCancelled)
      */
-    public static function select(array $transfers, array $routes, string $route, string $period, int $minHundredths, string $billFrom, array $billedIds): array
+    public static function select(array $transfers, array $routes, string $route, string $period, int $minHundredths, string $billFrom, array $billedIds, array $cancelled = self::DEFAULT_CANCELLED_STATUSES): array
     {
         $billed = array_flip(array_map('intval', $billedIds));
         $start = PeriodHelper::cycleStart($period)->format('Y-m-d');
@@ -114,8 +126,8 @@ class TransferClassifier
             if (TransferNormalizer::bookingMonthConflict($transfer)) {
                 $result['bookingConflicts'][] = $id;
             }
-            if (!self::isBillableStatus($transfer, $minHundredths)) {
-                if (self::isCancelled($transfer)) {
+            if (!self::isBillableStatus($transfer, $minHundredths, $cancelled)) {
+                if (self::isCancelled($transfer, $cancelled)) {
                     $result['cancelled'][] = $id;
                 } else {
                     $result['statusPending'][] = ['id' => $id, 'status' => $transfer['statusId'], 'bookingDay' => $day];
