@@ -11,3 +11,4 @@
 - Status 19.9 „Lieferung storniert“ wird nie abgerechnet (einstellbar).
 - Gegenprüfung mit dem anderen System nur lesend (REST, Login + GET `/rest/orders`), Probe der Warenbewegungen.
 - Nichts wird in Plenty angelegt, geändert oder versendet (`Mode::MAX_SUPPORTED = DIAGNOSE`).
+- Zwei unabhängige Prüfungen (Geld-Logik, Sicherheit) mit Nachprüfung; Korrekturen und Absicherungen eingearbeitet (`docs/stub-checks.md` 5 (q), (r), 5a).

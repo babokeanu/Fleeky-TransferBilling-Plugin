@@ -71,7 +71,8 @@ Regeln im Code (aus dem Douglas-Plugin übernommen):
 - **Schreibwege:** in v0.1 keiner; Plugin-Speicher nur über `StateStore` (Archivdateien write-once), Löschen nur der Laufsperre (`WritePathsTest`).
 - **Plenty-Aufrufe** in `Unguarded::run()`, die Closure fängt alles selbst (fail closed).
 - **Geheimnisse:** REST-Passwort nur in der Plugin-Konfiguration (`isPassword`), Token nur im Arbeitsspeicher des Laufs; nie in Log, Speicher oder Rückgabe (`TransferRunnerTest::testCounterpartCheck…`).
-- **Log:** alles Sichtbare per `report`/`error`, E-Mail-Adressen maskiert, Positionen in Teilen zu 25.
+- **Log:** alles Sichtbare per `report`/`error`, E-Mail-Adressen maskiert, Positionen in Teilen zu 25, jeder Eintrag höchstens 30 KB (`Notifier::fit`).
+- **Fail closed, aber nicht festgefahren:** nicht lesbarer Status einer Strecke wird nie überschrieben (STOPP); ungültiges JSON in den reinen Markierungsdateien wird als Kopie aufbewahrt und neu begonnen; Fehler werden einmal je Tag gemeldet.
 
 ## Entwicklung
 
@@ -83,7 +84,7 @@ python3 -I tools/generate_config.py                      # nach Änderungen an d
 python3 -I tests/fixtures/plenty/build_expected.py       # Sollwerte der Testdaten neu rechnen
 ```
 
-Stand 11.12.2026: 566 Tests grün, PHPCS (PHP 7.3–8.0) grün. Die Plenty-Stubs (`plentymarkets/plugin-interface`, Branch `beta7`, Commit `3893fe67`) sind Dev-Abhängigkeit; `tests/Shims/` ersetzt eine fehlerhafte Stub-Datei (`docs/stub-checks.md`).
+Stand 11.12.2026: 583 Tests grün, PHPCS (PHP 7.3–8.0) grün. Die Plenty-Stubs (`plentymarkets/plugin-interface`, Branch `beta7`, Commit `3893fe67`) sind Dev-Abhängigkeit; `tests/Shims/` ersetzt eine fehlerhafte Stub-Datei (`docs/stub-checks.md`).
 
 Testdaten (`tests/fixtures/plenty/`):
 - `fl/`: echte Umbuchungsaufträge des Fleeky-Systems 09–12/2026, Aufträge des Kontakts 29439 (elastic_sync), Varianten mit Verkaufspreisen – nur lesend geholt am 11.12.2026, ohne Personen- und Adressdaten.
