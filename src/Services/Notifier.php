@@ -47,22 +47,61 @@ class Notifier
         self::ARCHIVE_STORED, self::WRITE_GATE, self::DIAGNOSE_COUNTERPART, self::DIAGNOSE_STOCK,
     ];
 
+    /** Entries up to about 38 KB arrived in full (Douglas T1-07); larger contexts are shortened by fit(). */
+    const MAX_CONTEXT_BYTES = 30000;
+    const FIT_LIST_LIMITS = [40, 20, 10, 5, 2];
+
     /** Visible without log activation. */
     public function report(string $identifier, string $code, array $context = [])
     {
-        $this->getLogger($identifier)->report(self::CODE_PREFIX . $code, $context);
+        $this->getLogger($identifier)->report(self::CODE_PREFIX . $code, self::fit($context));
     }
 
     /** Visible without log activation. */
     public function error(string $identifier, string $code, array $context = [])
     {
-        $this->getLogger($identifier)->error(self::CODE_PREFIX . $code, $context);
+        $this->getLogger($identifier)->error(self::CODE_PREFIX . $code, self::fit($context));
     }
 
     /** Only visible if debug logging is activated for the plugin. */
     public function debug(string $identifier, string $code, array $context = [])
     {
-        $this->getLogger($identifier)->debug(self::CODE_PREFIX . $code, $context);
+        $this->getLogger($identifier)->debug(self::CODE_PREFIX . $code, self::fit($context));
+    }
+
+    /**
+     * Keeps a log context below MAX_CONTEXT_BYTES (review 2): lists at any depth are cut to 40, 20, 10, 5, 2 entries
+     * until it fits (marked with _truncated = original size); if nothing helps, only the top-level keys remain.
+     */
+    public static function fit(array $context): array
+    {
+        $size = strlen((string)json_encode($context, JSON_PARTIAL_OUTPUT_ON_ERROR));
+        if ($size <= self::MAX_CONTEXT_BYTES) {
+            return $context;
+        }
+        foreach (self::FIT_LIST_LIMITS as $limit) {
+            $cut = self::cutLists($context, $limit);
+            $cut['_truncated'] = ['bytes' => $size, 'listLimit' => $limit];
+            if (strlen((string)json_encode($cut, JSON_PARTIAL_OUTPUT_ON_ERROR)) <= self::MAX_CONTEXT_BYTES) {
+                return $cut;
+            }
+        }
+        return ['_truncated' => ['bytes' => $size, 'listLimit' => 0], 'keys' => array_keys($context)];
+    }
+
+    private static function cutLists(array $data, int $limit): array
+    {
+        $isList = $data === [] || array_keys($data) === range(0, count($data) - 1);
+        if ($isList && count($data) > $limit) {
+            $data = array_slice($data, 0, $limit);
+            $data[] = ['more' => 'cut to ' . $limit];
+        }
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = self::cutLists($value, $limit);
+            }
+        }
+        return $data;
     }
 
     /**

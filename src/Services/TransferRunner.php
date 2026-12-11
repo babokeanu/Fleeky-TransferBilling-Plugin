@@ -126,8 +126,15 @@ class TransferRunner
         try {
             $globalState = $this->store->loadGlobal();
         } catch (\Throwable $e) {
-            $this->reportOncePerDay($today, Notifier::STATE_ERROR, ['key' => StateStore::GLOBAL_KEY, 'message' => $e->getMessage(), 'action' => 'run skipped']);
-            return ['skipped' => 'GLOBAL_STATE_UNREADABLE'];
+            // Invalid JSON (review 2): it only holds markers (run token, capture day, throttles), so a copy is kept and it
+            // starts anew; a storage error skips the run (fail closed), reported once per day.
+            $copy = $this->store->quarantine(StateStore::GLOBAL_KEY, $now);
+            if ($copy === null) {
+                $this->reportOncePerDay($today, Notifier::STATE_ERROR, ['key' => StateStore::GLOBAL_KEY, 'message' => $e->getMessage(), 'action' => 'run skipped']);
+                return ['skipped' => 'GLOBAL_STATE_UNREADABLE'];
+            }
+            $this->notifier->error('Run', Notifier::STATE_ERROR, ['key' => StateStore::GLOBAL_KEY, 'message' => $e->getMessage(), 'action' => 'started anew, copy ' . $copy]);
+            $globalState = [];
         }
         $newToken = $global->runToken !== '' && ($globalState['lastRunToken'] ?? null) !== $global->runToken;
         $trigger = $newToken ? self::TRIGGER_MANUAL : self::TRIGGER_SCHEDULE;
@@ -177,6 +184,17 @@ class TransferRunner
 
         $results = [];
         try {
+            // Read again under the lock (review 2): another run may have consumed the token or done the capture meanwhile.
+            try {
+                $fresh = $this->store->loadGlobal();
+                if ($newToken && ($fresh['lastRunToken'] ?? null) === $global->runToken) {
+                    return ['skipped' => 'TOKEN_TAKEN'];
+                }
+                $globalState = $fresh;
+                $captureDue = ($globalState['lastCaptureDay'] ?? null) !== $today;
+            } catch (\Throwable $e) {
+                // keep the state read before the lock
+            }
             if ($this->store->lockProblem() !== null) {
                 $this->notifier->error('Run', Notifier::STATE_ERROR, ['key' => StateStore::LOCK_KEY, 'message' => $this->store->lockProblem(), 'action' => 'lock overwritten']);
             }
@@ -214,9 +232,11 @@ class TransferRunner
             $this->systemInfo($global, $active);
 
             if ($captureDue) {
-                $results['capture'] = $this->runCapture($global, $active, $now);
+                // Marked before the work, like a route attempt (review 2): a crash must not repeat the capture every hour.
                 $globalState['lastCaptureDay'] = $today;
-                $this->saveGlobal($globalState);
+                if ($this->saveGlobal($globalState) && $this->keepLock($now, $startedAt)) {
+                    $results['capture'] = $this->runCapture($global, $active, $now);
+                }
             }
 
             foreach ($due as $code => $route) {
@@ -224,9 +244,14 @@ class TransferRunner
                     $results[$code] = ['result' => self::RESULT_DEFERRED, 'code' => 'RUN_BUDGET'];
                     continue;
                 }
+                if (!$this->keepLock($now, $startedAt)) {
+                    $results[$code] = ['result' => self::RESULT_ERROR, 'code' => 'LOCK_LOST'];
+                    break;
+                }
                 $results[$code] = $this->runRoute($global, $route, $period, $now, $trigger, $globalState);
             }
-            if ($period !== null && ($due !== [] || $newToken)) {
+            if ($period !== null && ($due !== [] || $newToken) && microtime(true) - $startedAt <= self::RUN_BUDGET_SECONDS
+                && $this->keepLock($now, $startedAt)) {
                 $results['counterpart'] = $this->runCounterpart($global, $period, $now);
             }
             $this->saveGlobal($globalState);
@@ -314,7 +339,14 @@ class TransferRunner
             $variations[$variationId] = $this->prices->variation($variationId);
         }
         $runDay = $this->prices->prices($variationIds, (int)$route->salesPriceId, $global->compareSalesPriceIds);
-        $index = $this->store->loadJson(StateStore::captureIndexKey($root, $global->ownSystem));
+        $captureIndexError = null;
+        try {
+            $index = $this->store->loadJson(StateStore::captureIndexKey($root, $global->ownSystem));
+        } catch (\Throwable $e) {
+            // The capture repairs the index (DailyCapture); here the month is priced with run-day prices and says so.
+            $index = null;
+            $captureIndexError = $e->getMessage();
+        }
         $captured = DailyCapture::capturedPrices(is_array($index) ? $index : []);
 
         $bill = ArchiveBuilder::buildLines($selection['bill'], $variations, $captured, $runDay, $global->salesPriceGross, $global->taxPercent, $global->discountPercent);
@@ -413,6 +445,7 @@ class TransferRunner
             'runDayPrices' => $runDay,
             'variations' => $variations,
             'capturedPrices' => count($captured),
+            'captureIndexError' => $captureIndexError,
             'elasticOverlap' => $overlap,
             'elasticComparison' => $comparison,
             'doubleBilling' => $double,
@@ -473,7 +506,8 @@ class TransferRunner
             return true;
         }
         $today = $now->format('Y-m-d');
-        if (($globalState['stateErrors'][$route->code . '/' . $period] ?? null) === $today) {
+        if (($globalState['stateErrors'][$route->code . '/' . $period] ?? null) === $today
+            || ($globalState['configStops'][$route->code . '/' . $period] ?? null) === $today) {
             return false;
         }
         try {
@@ -488,6 +522,8 @@ class TransferRunner
     {
         $id = Notifier::identifier($route->code, $period);
         if (!empty($route->problems)) {
+            // Reported once per day (review 2): there is no state attempt that would throttle it.
+            $globalState['configStops'][$route->code . '/' . $period] = $now->format('Y-m-d');
             $this->notifier->stop($id, StopException::CONFIG_INVALID, ['route' => $route->toLogArray()]);
             return ['result' => self::RESULT_STOP, 'code' => StopException::CONFIG_INVALID];
         }
@@ -508,6 +544,7 @@ class TransferRunner
         try {
             $this->store->save($root, $state);
         } catch (\Throwable $e) {
+            $globalState['stateErrors'][$route->code . '/' . $period] = $now->format('Y-m-d');
             $this->notifier->stop($id, StopException::STATE_UNWRITABLE, ['key' => StateStore::stateKey($root, $route->code, $period), 'message' => $e->getMessage()]);
             return ['result' => self::RESULT_STOP, 'code' => StopException::STATE_UNWRITABLE];
         }
@@ -646,14 +683,35 @@ class TransferRunner
             ]);
         }
 
+        $comparisonLines = [];
+        foreach ($d['elasticComparison'] as $row) {
+            foreach ($row['lines'] as $line) {
+                $comparisonLines[] = ['transfer' => $row['transferId'], 'variation' => $line['variationId'], 'qty' => $line['quantity'],
+                    'ourUnit' => TransferPricing::plainTT((int)$line['ourUnitTT']),
+                    'elasticUnit' => $line['elasticUnitTT'] === null ? null : TransferPricing::plainTT((int)$line['elasticUnitTT']),
+                    'equal' => $line['equal']];
+            }
+        }
+        $lineParts = array_chunk($comparisonLines, self::LINES_PER_LOG * 2);
         $this->notifier->report($id, Notifier::ELASTIC_SYNC, [
+            'part' => '1/' . (count($lineParts) + 1),
             'contactId' => $route->contactId,
             'contactSearch' => $d['contactSearch'],
             'billFrom' => $route->billFrom,
             'elasticSyncOverlap' => self::limit($d['elasticOverlap']),
-            'doubleBilling' => $d['doubleBilling'],
-            'priceComparison' => self::limit($d['elasticComparison']),
+            'doubleBilling' => self::limit($d['doubleBilling']),
+            'priceComparison' => self::limit(array_map(function (array $row) {
+                $equal = true;
+                foreach ($row['lines'] as $line) {
+                    $equal = $equal && $line['equal'];
+                }
+                unset($row['lines']);
+                return $row + ['allLinesEqual' => $equal];
+            }, $d['elasticComparison'])),
         ]);
+        foreach ($lineParts as $index => $part) {
+            $this->notifier->report($id, Notifier::ELASTIC_SYNC, ['part' => ($index + 2) . '/' . (count($lineParts) + 1), 'lines' => $part]);
+        }
         if ($archive !== []) {
             $this->notifier->report($id, Notifier::ARCHIVE_STORED, $archive);
         }
@@ -684,6 +742,7 @@ class TransferRunner
             'prices' => [
                 'salesPriceId' => $route->salesPriceId, 'gross' => $global->salesPriceGross, 'taxPercent' => $global->taxPercent,
                 'discountPercent' => $global->discountPercent, 'capturedPrices' => $d['capturedPrices'],
+                'captureIndexError' => $d['captureIndexError'],
             ],
             'corrections' => $d['corrections'],
             'archive' => $file === '' ? null : ['file' => $file, 'version' => $archive['version'], 'written' => $archive['written'], 'reason' => $archive['reason'], 'sha256' => $sha],
@@ -997,6 +1056,19 @@ class TransferRunner
                 'storageError' => $error,
             ]);
         }
+    }
+
+    /**
+     * Refreshes the run lock with the run's time plus the time spent (review 2): a long run does not look stale to the
+     * next tick, and a run that lost its lock to another one stops before writing anything more.
+     */
+    private function keepLock(DateTimeImmutable $now, float $startedAt): bool
+    {
+        if ($this->store->refreshLock($now->modify('+' . (int)(microtime(true) - $startedAt) . ' seconds'))) {
+            return true;
+        }
+        $this->notifier->error('Run', Notifier::STATE_ERROR, ['key' => StateStore::LOCK_KEY, 'message' => 'lock no longer held by this run', 'action' => 'run stopped']);
+        return false;
     }
 
     private function reportOncePerDay(string $today, string $code, array $context)

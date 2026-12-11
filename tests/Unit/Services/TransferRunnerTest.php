@@ -309,4 +309,103 @@ class TransferRunnerTest extends TestCase
         ]];
         $this->assertSame(['transfers' => ['1' => ['route' => 'FL-AM', 'period' => '2026-11']]], \FleekyTransferBilling\Services\TransferRunner::registryBefore($registry, 'FL-AM', '2026-12'));
     }
+
+    /** Review 2 #1: a route with a configuration error is reported once per run day, not every hour. */
+    public function testConfigErrorOfARouteIsReportedOncePerDay()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config += ['route1.mailTo' => 'kaputt', 'remote.user' => 'leser', 'remote.password' => 'lese-pw'];
+        $plenty->runner()->run(self::berlin('2027-01-01T06:10:00+01:00'));
+        $calls = count($plenty->libCalls);
+        $results = $plenty->runner()->run(self::berlin('2027-01-01T07:10:00+01:00'));
+        $this->assertSame([], $results, 'second tick of the day: nothing due');
+        $this->assertCount(1, array_filter($plenty->logs, function (array $log) {
+            return $log[2] === 'stop_CONFIG_INVALID';
+        }));
+        $this->assertSame($calls, count($plenty->libCalls), 'no second REST login');
+        $results = $plenty->runner()->run(self::berlin('2027-01-02T07:10:00+01:00'));
+        $this->assertSame('CONFIG_INVALID', $results['FL-AM']['code'], 'reported again on the next run day');
+    }
+
+    /** Review 2 #2: invalid JSON in the global state is kept as a copy and started anew; a storage error is not. */
+    public function testCorruptGlobalStateIsQuarantined()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->storage->objects['state/_global.json'] = '{kaputt';
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T09:00:00+01:00'));
+        $this->assertSame('ok', $results['capture']['result']);
+        $this->assertSame('{kaputt', $plenty->storage->objects['state/_global_unreadable_20261211-090000.json']);
+        $this->assertSame('2026-12-11', json_decode($plenty->storage->objects['state/_global.json'], true)['lastCaptureDay']);
+        $this->assertStringStartsWith('started anew', $plenty->logged('stateError')[0][3]['action']);
+
+        $other = new FakePlenty($this, 'FL');
+        $other->storage->objects['state/_global.json'] = '{}';
+        $other->storage->failOn = ['state/_global.json' => 'read'];
+        $this->assertSame(['skipped' => 'GLOBAL_STATE_UNREADABLE'], $other->runner()->run(self::berlin('2026-12-11T09:00:00+01:00')));
+        $this->assertSame('{}', $other->storage->objects['state/_global.json'], 'never reset on a storage error');
+    }
+
+    /** Review 2 #2: a corrupt capture index is repaired by the capture; the diagnosis says it used run-day prices. */
+    public function testCorruptCaptureIndex()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->storage->objects['diagnose/state/FL/captured.json'] = 'x';
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11'];
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $capture = $plenty->logged('dailyCapture')[0][3];
+        $this->assertSame('diagnose/state/FL/captured_unreadable_20261211-100000.json', $capture['indexReset']);
+        $this->assertSame('ok', $results['FL-AM']['result']);
+        $this->assertNull($plenty->logged('diagnoseSummary')[0][3]['prices']['captureIndexError'], 'repaired before the diagnosis');
+
+        $plenty->storage->objects['diagnose/state/FL/captured.json'] = 'x';
+        $plenty->config['general.runToken'] = 't2';
+        $plenty->clearLogs();
+        $plenty->runner()->run(self::berlin('2026-12-11T11:00:00+01:00'));
+        $this->assertStringContainsString('not valid JSON', $plenty->logged('diagnoseSummary')[0][3]['prices']['captureIndexError']);
+    }
+
+    /** Review 2 #3: the capture day is stored before the capture runs. */
+    public function testCaptureDayIsMarkedBeforeTheCapture()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->runner()->run(self::berlin('2026-12-11T09:00:00+01:00'));
+        $globalWrite = array_search('state/_global.json', $plenty->storage->uploads, true);
+        $captureWrite = array_search('diagnose/capture/FL/2026-12/2026-12-11.json', $plenty->storage->uploads, true);
+        $this->assertIsInt($globalWrite);
+        $this->assertLessThan($captureWrite, $globalWrite);
+    }
+
+    /** Review 2 #4: a large transfer is logged in parts, every entry stays small (FakePlenty fails above 38 KB). */
+    public function testLargeTransfersAreLoggedInParts()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        foreach ($plenty->transfers as $k => $t) {
+            if ($t['id'] === 444758) {
+                $item = $t['orderItems'][0];
+                for ($i = 1; $i <= 150; $i++) {
+                    $item['id'] = 9000 + $i;
+                    $plenty->transfers[$k]['orderItems'][] = $item;
+                }
+            }
+        }
+        foreach ($plenty->contactOrders as $k => $o) {
+            if ($o['id'] === 445020) {
+                $item = $o['orderItems'][0];
+                for ($i = 1; $i <= 150; $i++) {
+                    $plenty->contactOrders[$k]['orderItems'][] = $item;
+                }
+            }
+        }
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11'];
+        $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $elastic = array_values(array_filter($plenty->logged('elasticSync'), function (array $log) {
+            return $log[1] === 'Umbuchung FL-AM 2026-11';
+        }));
+        $this->assertSame('1/5', $elastic[0][3]['part'], '153 comparison lines in parts of 50 plus the summary');
+        $this->assertCount(5, $elastic);
+        $this->assertTrue($elastic[0][3]['priceComparison'][0]['allLinesEqual']);
+        $this->assertCount(7, array_filter($plenty->logged('diagnoseLines'), function (array $log) {
+            return $log[1] === 'Umbuchung FL-AM 2026-11';
+        }), '153 month lines in parts of 25 (nothing billed before the cutoff)');
+    }
 }

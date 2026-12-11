@@ -67,7 +67,17 @@ class DailyCapture
         }
 
         $indexKey = StateStore::captureIndexKey($root, $global->ownSystem);
-        $index = $this->store->loadJson($indexKey);
+        $indexReset = null;
+        try {
+            $index = $this->store->loadJson($indexKey);
+        } catch (\Throwable $e) {
+            // Not valid JSON: keep a copy and start anew (the capture files themselves stay). A storage error rethrows.
+            $indexReset = $this->store->quarantine($indexKey, $now);
+            if ($indexReset === null) {
+                throw $e;
+            }
+            $index = null;
+        }
         if ($index === null) {
             $index = ['schema' => self::INDEX_SCHEMA, 'system' => $global->ownSystem, 'transfers' => []];
         }
@@ -176,6 +186,7 @@ class DailyCapture
             'sha256' => $stored === null ? null : $stored['sha256'],
             'transferIds' => array_column($documentTransfers, 'id'),
             'indexSize' => count($known),
+            'indexReset' => $indexReset,
         ];
     }
 

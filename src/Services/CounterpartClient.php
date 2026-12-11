@@ -28,6 +28,8 @@ class CounterpartClient
     private $token = '';
     /** @var array */
     private $observations = ['calls' => 0, 'errors' => 0, 'lastMeta' => []];
+    /** @var string[] password and token of this run, masked in every error text (review 2) */
+    private $secrets = [];
 
     public function __construct(LibraryCallContract $library)
     {
@@ -39,6 +41,7 @@ class CounterpartClient
     {
         $this->token = '';
         $this->baseUrl = '';
+        $this->secrets = [];
         $this->observations = ['calls' => 0, 'errors' => 0, 'lastMeta' => []];
     }
 
@@ -59,14 +62,18 @@ class CounterpartClient
         }
         $this->token = '';
         $this->baseUrl = $baseUrl;
+        $this->secrets = array_values(array_filter([$password], function ($secret) {
+            return $secret !== '';
+        }));
         $response = $this->call([
             'action' => 'login', 'base_url' => $baseUrl, 'username' => $user, 'password' => $password,
             'timeout' => self::TIMEOUT_SECONDS,
         ]);
         if (empty($response['ok']) || !is_string($response['token'] ?? null) || $response['token'] === '') {
-            return ['ok' => false, 'status' => (int)($response['status'] ?? 0), 'error' => self::errorText($response), 'expiresIn' => null];
+            return ['ok' => false, 'status' => (int)($response['status'] ?? 0), 'error' => $this->mask(self::errorText($response)), 'expiresIn' => null];
         }
         $this->token = $response['token'];
+        $this->secrets[] = $this->token;
         return ['ok' => true, 'status' => (int)$response['status'], 'error' => null, 'expiresIn' => $response['expires_in'] ?? null];
     }
 
@@ -133,7 +140,7 @@ class CounterpartClient
                 'query' => $query + ['page' => $page, 'itemsPerPage' => self::ITEMS_PER_PAGE], 'timeout' => self::TIMEOUT_SECONDS,
             ]);
             if (empty($response['ok']) || !is_array($response['body'] ?? null)) {
-                return ['entries' => $entries, 'info' => $info, 'error' => self::errorText($response)];
+                return ['entries' => $entries, 'info' => $info, 'error' => $this->mask(self::errorText($response))];
             }
             $body = $response['body'];
             $info['pages'] = $page;
@@ -161,7 +168,7 @@ class CounterpartClient
             $response = $this->library->call(self::LIB_CALL, $params);
         } catch (\Throwable $e) {
             $this->observations['errors']++;
-            return ['ok' => false, 'lib_error' => TransferService::brief($e)];
+            return ['ok' => false, 'lib_error' => $this->mask(TransferService::brief($e))];
         }
         if (isset($response['meta']) && is_array($response['meta'])) {
             $this->observations['lastMeta'] = $response['meta'];
@@ -170,6 +177,14 @@ class CounterpartClient
             $this->observations['errors']++;
         }
         return $response;
+    }
+
+    private function mask(string $text): string
+    {
+        foreach ($this->secrets as $secret) {
+            $text = str_replace([$secret, rawurlencode($secret), substr((string)json_encode($secret), 1, -1)], '***', $text);
+        }
+        return $text;
     }
 
     /** Status, lib error, request path and (SDK platform errors) error_msg; never params, token or password. */

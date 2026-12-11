@@ -144,6 +144,30 @@ class StateStore
     }
 
     /**
+     * For an object that exists but is not valid JSON (review 2, 11.12.2026): keeps a copy that is never overwritten and
+     * returns its key, so the caller may start the object anew. Returns null if the object cannot be read at all or is
+     * valid JSON: a storage error is never a reason to start anew (fail closed).
+     *
+     * @return string|null
+     */
+    public function quarantine(string $key, DateTimeImmutable $now)
+    {
+        try {
+            $body = $this->readText($key);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        if ($body === null || is_array(json_decode($body, true))) {
+            return null;
+        }
+        $copy = preg_replace('/\.json$/', '', $key) . '_unreadable_' . $now->format('Ymd-His') . '.json';
+        if (!$this->objectExists($copy)) {
+            $this->writeBody($copy, $body);
+        }
+        return $copy;
+    }
+
+    /**
      * @return array empty if state/_global.json does not exist (loadGlobalOrNull() tells that apart)
      * @throws \RuntimeException if it cannot be read or is not valid JSON
      */

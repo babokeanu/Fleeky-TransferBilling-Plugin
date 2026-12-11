@@ -55,4 +55,20 @@ class CounterpartClientTest extends TestCase
         $this->assertStringContainsString('sdk down', $client->connect('https://p1.my.plentysystems.com', 'u', 'geheim')['error']);
         $this->assertSame(3, $client->observations()['errors']);
     }
+
+    /** Review 2 #6: exception texts of the SDK call never carry the password or the token into the log. */
+    public function testSecretsAreMaskedInErrors()
+    {
+        $lib = $this->getMockBuilder(LibraryCallContract::class)->getMock();
+        $lib->method('call')->willReturnCallback(function (string $name, array $params) {
+            if ($params['action'] === 'login') {
+                return ['ok' => true, 'status' => 200, 'token' => 'tok-geheim'];
+            }
+            throw new \RuntimeException('call failed with token tok-geheim and password pw-geheim');
+        });
+        $client = new CounterpartClient($lib);
+        $client->connect('https://p1.my.plentysystems.com', 'u', 'pw-geheim');
+        $error = $client->ordersByExternalId('UMB-FL-AM-2026-11')['error'];
+        $this->assertStringContainsString('token *** and password ***', $error);
+    }
 }
