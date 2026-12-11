@@ -7,11 +7,10 @@ use FleekyTransferBilling\Helpers\PeriodHelper;
 use FleekyTransferBilling\Helpers\TransferNormalizer;
 use FleekyTransferBilling\Models\StopException;
 use Plenty\Modules\Order\Contracts\OrderRepositoryContract;
-use Plenty\Modules\StockManagement\Stock\Contracts\StockRepositoryContract;
 
 /**
- * Reads orders of the own system, read-only (spec 7.3): transfer orders (type 15), the sales orders of a contact
- * (elastic_sync orders, own UMB orders) and a probe of the stock movements of a warehouse (spec 4 "Wareneingang").
+ * Reads orders of the own system, read-only (spec 7.3): transfer orders (type 15) and the sales orders of a contact
+ * (elastic_sync orders, own UMB orders).
  *
  * Which setFilters() keys take effect is UNVERIFIED (docs/stub-checks.md): every filter is applied again in PHP, and a
  * search that would read more than its page limit stops with ORDER_SEARCH_LIMIT instead of loading every order of the
@@ -30,17 +29,14 @@ class TransferService
 
     /** @var OrderRepositoryContract */
     private $orders;
-    /** @var StockRepositoryContract */
-    private $stock;
     /** @var Unguarded */
     private $unguarded;
     /** @var array */
     private $cache = [];
 
-    public function __construct(OrderRepositoryContract $orders, StockRepositoryContract $stock, Unguarded $unguarded)
+    public function __construct(OrderRepositoryContract $orders, Unguarded $unguarded)
     {
         $this->orders = $orders;
-        $this->stock = $stock;
         $this->unguarded = $unguarded;
     }
 
@@ -117,56 +113,6 @@ class TransferService
         }
         $info = $search['info'] + ['contactId' => $contactId, 'from' => $from->format('c'), 'ordersFromDate' => count($orders)];
         return $this->cache[$cacheKey] = ['orders' => $orders, 'info' => $info];
-    }
-
-    /**
-     * Probe of the stock movements of a warehouse (spec 4: how are incoming goods booked in the receiving system?).
-     * Never throws: problems are part of the result. Reads at most STOCK_PROBE_PAGES pages.
-     */
-    public function stockMovements(int $warehouseId, DateTimeImmutable $from, DateTimeImmutable $to): array
-    {
-        $outcome = null;
-        $outer = null;
-        try {
-            $this->unguarded->run(function () use ($warehouseId, $from, $to, &$outcome) {
-                $outcome = ['rows' => [], 'info' => ['filterError' => null], 'error' => null];
-                try {
-                    $this->stock->clearFilters();
-                    try {
-                        // UNVERIFIED filter keys (REST: createdAtFrom/createdAtTo on stock movements).
-                        $this->stock->setFilters(['createdAtFrom' => $from->format('c'), 'createdAtTo' => $to->format('c')]);
-                    } catch (\Throwable $e) {
-                        $outcome['info']['filterError'] = self::brief($e);
-                        $this->stock->clearFilters();
-                    }
-                    $outcome['info']['filters'] = $this->stock->getFilters();
-                    for ($page = 1; $page <= self::STOCK_PROBE_PAGES; $page++) {
-                        $result = $this->stock->listStockMovements($warehouseId, [], $page, self::ITEMS_PER_PAGE);
-                        if ($page === 1) {
-                            $outcome['info']['totalCount'] = $result->getTotalCount();
-                            $outcome['info']['lastPage'] = $result->getLastPage();
-                        }
-                        foreach ($result->getResult() as $row) {
-                            $outcome['rows'][] = self::plain($row);
-                        }
-                        $outcome['info']['pagesRead'] = $page;
-                        if ($result->isLastPage()) {
-                            break;
-                        }
-                    }
-                    $this->stock->clearFilters();
-                } catch (\Throwable $e) {
-                    $outcome['error'] = self::brief($e);
-                }
-                return $outcome;
-            }, $outcome);
-        } catch (\Throwable $e) {
-            $outer = self::brief($e);
-        }
-        if (!is_array($outcome)) {
-            return ['rows' => [], 'info' => [], 'error' => $outer !== null ? $outer : 'processUnguarded did not run'];
-        }
-        return $outcome;
     }
 
     /**

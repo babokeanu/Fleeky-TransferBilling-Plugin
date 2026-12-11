@@ -64,8 +64,10 @@ class TransferRunner
     private $transfers;
     /** @var SalesPriceService */
     private $prices;
-    /** @var SystemLookup */
+    /** @var SystemLookup|null resolved on first use (lookup()) */
     private $lookup;
+    /** @var string[] why SystemLookup or StockProbe could not be built (key lookup|stock) */
+    private $lazyErrors = [];
     /** @var CounterpartClient */
     private $counterpart;
     /** @var ArchiveService */
@@ -86,7 +88,6 @@ class TransferRunner
         StateStore $store,
         TransferService $transfers,
         SalesPriceService $prices,
-        SystemLookup $lookup,
         CounterpartClient $counterpart,
         ArchiveService $archive,
         DailyCapture $capture,
@@ -98,7 +99,6 @@ class TransferRunner
         $this->store = $store;
         $this->transfers = $transfers;
         $this->prices = $prices;
-        $this->lookup = $lookup;
         $this->counterpart = $counterpart;
         $this->archive = $archive;
         $this->capture = $capture;
@@ -117,6 +117,8 @@ class TransferRunner
         $this->prices->clearCache();
         $this->counterpart->reset();
         $this->clients = [];
+        $this->lookup = null;
+        $this->lazyErrors = [];
         $now = $now->setTimezone(PeriodHelper::timezone());
         $today = $now->format('Y-m-d');
         $global = $this->config->globalSettings();
@@ -317,7 +319,12 @@ class TransferRunner
         $overlap = array_values(array_filter(ElasticSyncCheck::overlap($contact['orders'], $bookingDays, $route->billFrom), function (array $entry) use ($routeTransfers) {
             return $entry['transferId'] === null || isset($routeTransfers[$entry['transferId']]) || $entry['dayBasis'] === 'orderCreatedAt';
         }));
-        $billTransferIds = array_values(array_unique(array_column($bill['lines'], 'transferId')));
+        // All transfers the month would bill, also those whose positions all failed pricing (ZERO_PRICE): a transfer is
+        // double-billed regardless of whether we could price it (live 12/2026: Wax Oil 451825, price 0, invoiced by
+        // elastic_sync).
+        $billTransferIds = array_map(function (array $entry) {
+            return (int)$entry['transfer']['id'];
+        }, $selection['bill']);
         $double = ElasticSyncCheck::doubleBilling($contact['orders'], $billTransferIds);
         $comparison = ElasticSyncCheck::comparison($contact['orders'], $monthAll['lines']);
         $externalId = PositionText::externalOrderId($route->code, $period);
@@ -751,7 +758,10 @@ class TransferRunner
         }
 
         $warehouseId = SystemDefaults::system($global->ownSystem)['brandWarehouseId'];
-        $probe = $this->transfers->stockMovements($warehouseId, PeriodHelper::cycleStart($period), PeriodHelper::cycleEnd($period));
+        $stock = $this->stockProbe();
+        $probe = $stock === null
+            ? ['rows' => [], 'info' => [], 'error' => 'stock probe unavailable: ' . $this->lazyErrors['stock']]
+            : $stock->movements($warehouseId, PeriodHelper::cycleStart($period), PeriodHelper::cycleEnd($period));
         $this->notifier->report($id, Notifier::DIAGNOSE_STOCK, self::summarizeStock($warehouseId, $probe, PeriodHelper::cycleStart($period), PeriodHelper::cycleEnd($period)));
         return $result;
     }
@@ -840,8 +850,9 @@ class TransferRunner
         ksort($warehouseIds);
         ksort($plentyIds);
         $warehouses = [];
+        $lookup = $this->lookup();
         foreach (array_keys($warehouseIds) as $warehouseId) {
-            $warehouses[] = $this->lookup->warehouse($warehouseId);
+            $warehouses[] = $lookup === null ? ['id' => $warehouseId, 'error' => $this->lazyErrors['lookup']] : $lookup->warehouse($warehouseId);
         }
         $clients = [];
         foreach (array_keys($plentyIds) as $plentyId) {
@@ -853,9 +864,46 @@ class TransferRunner
     private function client(int $plentyId): array
     {
         if (!isset($this->clients[$plentyId])) {
-            $this->clients[$plentyId] = $this->lookup->client($plentyId);
+            $lookup = $this->lookup();
+            $this->clients[$plentyId] = $lookup === null
+                ? ['plentyId' => $plentyId, 'name' => '', 'error' => 'lookup unavailable: ' . $this->lazyErrors['lookup']]
+                : $lookup->client($plentyId);
         }
         return $this->clients[$plentyId];
+    }
+
+    /**
+     * SystemLookup (warehouse and client contracts, never used live by the Douglas plugin) is built only when needed, so
+     * a contract Plenty cannot resolve costs the names and the client check (CLIENT_NOT_READY), not the whole run.
+     *
+     * @return SystemLookup|null
+     */
+    private function lookup()
+    {
+        if ($this->lookup === null && !isset($this->lazyErrors['lookup'])) {
+            try {
+                $this->lookup = pluginApp(SystemLookup::class);
+            } catch (\Throwable $e) {
+                $this->lazyErrors['lookup'] = TransferService::brief($e);
+                $this->notifier->error('Run', Notifier::UNEXPECTED_ERROR, self::errorContext('lookup', $e));
+            }
+        }
+        return $this->lookup;
+    }
+
+    /** @return StockProbe|null as lookup() */
+    private function stockProbe()
+    {
+        if (isset($this->lazyErrors['stock'])) {
+            return null;
+        }
+        try {
+            return pluginApp(StockProbe::class);
+        } catch (\Throwable $e) {
+            $this->lazyErrors['stock'] = TransferService::brief($e);
+            $this->notifier->error('Run', Notifier::UNEXPECTED_ERROR, self::errorContext('stock', $e));
+            return null;
+        }
     }
 
     /**

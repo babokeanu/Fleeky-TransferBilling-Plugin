@@ -4,6 +4,8 @@
 // (dev-only package), so Plenty contracts can be mocked in unit tests.
 require __DIR__ . '/../vendor/autoload.php';
 require __DIR__ . '/TestContainer.php';
+// Broken stub file (`use\Contracts;`), see tests/Shims/WarehouseRepositoryContract.php.
+require __DIR__ . '/Shims/WarehouseRepositoryContract.php';
 
 if (!function_exists('pluginApp')) {
     /**

@@ -1,0 +1,249 @@
+<?php
+
+namespace FleekyTransferBilling\Tests\Unit\Services;
+
+use FleekyTransferBilling\Helpers\PeriodHelper;
+use FleekyTransferBilling\Tests\TestContainer;
+use FleekyTransferBilling\Tests\Unit\Support\FakePlenty;
+use FleekyTransferBilling\Tests\Unit\Support\Fixtures;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Whole runs against a Plenty system built from the real FL transfers (spec 9: idempotency with a mocked storage).
+ * The order repository mock fails the test if any write method is called.
+ */
+class TransferRunnerTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        TestContainer::reset();
+    }
+
+    private static function berlin(string $time)
+    {
+        return PeriodHelper::parseDateTime($time)->setTimezone(PeriodHelper::timezone());
+    }
+
+    public function testManualNovemberRunIsTheAcceptanceDiagnosisAndIsIdempotent()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config += ['general.runToken' => 'abnahme-1', 'general.forcePeriod' => '2026-11'];
+        $plenty->missingClients = [65431];
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+
+        $this->assertSame('ok', $results['capture']['result']);
+        $this->assertSame(['result' => 'ok', 'verdict' => 'NOTHING_TO_BILL', 'stops' => [], 'netCents' => 0, 'monthNetCents' => 97263], $results['FL-AM']);
+        $this->assertSame('stop', $results['SB-AM']['result']);
+        $this->assertSame(['CLIENT_NOT_READY'], $results['SB-AM']['stops'], 'Skinboom client 65431 not readable (spec 12.4)');
+        $this->assertSame(1286710, $results['SB-AM']['monthNetCents']);
+
+        $summary = $plenty->logged('diagnoseSummary');
+        $this->assertCount(2, $summary);
+        $fl = $summary[0][3];
+        $this->assertSame('Umbuchung FL-AM 2026-11', $summary[0][1]);
+        $this->assertSame(['transfers' => 2, 'lines' => 2, 'net' => '972,63', 'vat' => '184,80', 'gross' => '1.157,43'], array_intersect_key($fl['month'], array_flip(['transfers', 'lines', 'net', 'vat', 'gross'])));
+        $this->assertSame('0,00', $fl['bill']['net']);
+        $this->assertSame('MODE_DIAGNOSE', $fl['writeGate']);
+        $this->assertSame('UMB-FL-AM-2026-11', $fl['plannedOrder']['externalOrderId']);
+        $this->assertSame(1173, $fl['plannedOrder']['variationId']);
+        $this->assertSame(29439, $fl['plannedOrder']['contactId']);
+        $this->assertSame('2026-11-30T12:00:00+01:00', $fl['plannedOrder']['invoiceDate']);
+        $this->assertSame(['bu***@adameve-hamburg.de', 'sa***@augenmanufaktur.de'], $fl['mailPlan']['to']);
+        $this->assertStringStartsWith('Warenumbuchungen Fleeky an Augenmanufaktur Leistungsmonat November 2026 (0 Umbuchungen, Archiv Umbuchungen_FL-AM_2026-11_v1.csv, SHA-256 ', $fl['plannedOrder']['itemName']);
+
+        // elastic_sync comparison: both November transfers priced exactly like elastic_sync.
+        $elastic = $plenty->logged('elasticSync')[0][3];
+        $this->assertSame([0, 0], array_column($elastic['priceComparison'], 'differenceCents'));
+        $this->assertSame([], $elastic['doubleBilling']);
+        $this->assertSame([452052], array_column($elastic['elasticSyncOverlap'], 'orderId'), 'Wax Oil order from 09.12. overlaps the cutoff');
+
+        // Archive and capture under diagnose/, nothing at the LIVE level.
+        $this->assertSame([
+            'diagnose/archive/FL-AM/2026-11/Umbuchungen_FL-AM_2026-11_v1.csv', 'diagnose/archive/FL-AM/2026-11/Umbuchungen_FL-AM_2026-11_v1.json',
+            'diagnose/archive/SB-AM/2026-11/Umbuchungen_SB-AM_2026-11_v1.csv', 'diagnose/archive/SB-AM/2026-11/Umbuchungen_SB-AM_2026-11_v1.json',
+        ], $plenty->storage->keys('diagnose/archive/'));
+        $this->assertSame(['diagnose/capture/FL/2026-12/2026-12-11.json'], $plenty->storage->keys('diagnose/capture/'));
+        $this->assertSame([], $plenty->storage->keys('archive/'));
+        $this->assertArrayNotHasKey('state/_lock.json', $plenty->storage->objects, 'lock released');
+        $uploads = count($plenty->storage->uploads);
+
+        // Second manual run the same day: no second capture, no new archive version, one more attempt in the state.
+        $plenty->config['general.runToken'] = 'abnahme-2';
+        $plenty->clearLogs();
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T11:00:00+01:00'));
+        $this->assertArrayNotHasKey('capture', $results);
+        $this->assertSame('NOTHING_TO_BILL', $results['FL-AM']['verdict']);
+        $this->assertCount(4, $plenty->storage->keys('diagnose/archive/'));
+        $this->assertSame([false, 'unchanged', 1], [$plenty->logged('archiveStored')[0][3]['written'], $plenty->logged('archiveStored')[0][3]['reason'], $plenty->logged('archiveStored')[0][3]['version']]);
+        $state = json_decode($plenty->storage->objects['diagnose/state/FL-AM/2026-11.json'], true);
+        $this->assertCount(2, $state['attempts']);
+        $this->assertSame('Umbuchungen_FL-AM_2026-11_v1.csv', $state['steps']['archived']['csvFile']);
+        $this->assertFalse(isset($state['steps']['order_created']));
+        foreach (array_slice($plenty->storage->uploads, $uploads) as $key) {
+            $this->assertStringStartsNotWith('diagnose/archive/', $key, 'no archive file is written twice');
+        }
+    }
+
+    public function testDecemberStopsWithZeroPriceAndDoubleBilling()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $results = $plenty->runner()->run(self::berlin('2027-01-01T06:30:00+01:00'));
+        $this->assertSame(['ZERO_PRICE', 'DOUBLE_BILLING'], $results['FL-AM']['stops']);
+        $this->assertSame('STOP', $results['FL-AM']['verdict']);
+        $zero = array_values(array_filter($plenty->logs, function (array $log) {
+            return $log[2] === 'stop_ZERO_PRICE';
+        }))[0][3];
+        $this->assertSame([1211], array_column($zero['variations'], 'variationId'), 'Wax Oil (spec 12.5)');
+        $this->assertSame([451825], $zero['variations'][0]['transferIds']);
+        $double = array_values(array_filter($plenty->logs, function (array $log) {
+            return $log[2] === 'stop_DOUBLE_BILLING';
+        }))[0][3];
+        $this->assertSame([['transferId' => 451825, 'orderId' => 452052, 'invoiceNumber' => '2020317287', 'netCents' => 0, 'origin' => 'elastic_sync']], $double['orders']);
+        $this->assertSame('NOTHING_TO_BILL', $results['SB-AM']['verdict'], 'no Skinboom transfer in December');
+    }
+
+    public function testScheduledTicks()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        // Not a run day: only the daily capture, once.
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T09:00:00+01:00'));
+        $this->assertSame(['capture'], array_keys($results));
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $this->assertSame([], $results);
+        $this->assertCount(1, $plenty->logged('tick'));
+        // Execution day before 06:00: nothing due except the capture of the new day.
+        $results = $plenty->runner()->run(self::berlin('2027-01-01T05:00:00+01:00'));
+        $this->assertSame(['capture'], array_keys($results));
+        // From 06:00: both routes once per run day.
+        $results = $plenty->runner()->run(self::berlin('2027-01-01T06:10:00+01:00'));
+        $this->assertSame(['FL-AM', 'SB-AM', 'counterpart'], array_keys($results));
+        $results = $plenty->runner()->run(self::berlin('2027-01-01T07:10:00+01:00'));
+        $this->assertSame([], $results);
+        $results = $plenty->runner()->run(self::berlin('2027-01-02T07:10:00+01:00'));
+        $this->assertSame(['capture', 'FL-AM', 'SB-AM', 'counterpart'], array_keys($results), 'control day');
+        $results = $plenty->runner()->run(self::berlin('2027-01-04T07:10:00+01:00'));
+        $this->assertSame(['capture'], array_keys($results), 'after the control days');
+    }
+
+    public function testMissingOwnSystemStopsOncePerDay()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config = [];
+        $this->assertSame(['stop' => 'CONFIG_INCOMPLETE'], $plenty->runner()->run(self::berlin('2026-12-11T09:00:00+01:00')));
+        $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $this->assertCount(1, array_filter($plenty->logs, function (array $log) {
+            return $log[2] === 'stop_CONFIG_INCOMPLETE';
+        }));
+        $this->assertSame([], $plenty->storage->keys('diagnose/'));
+    }
+
+    public function testInvalidForcedMonthConsumesTheToken()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config += ['general.runToken' => 'x', 'general.forcePeriod' => '2026-12'];
+        $this->assertSame(['stop' => 'CONFIG_INVALID'], $plenty->runner()->run(self::berlin('2026-12-11T09:00:00+01:00')));
+        $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $this->assertCount(1, array_filter($plenty->logs, function (array $log) {
+            return $log[2] === 'stop_CONFIG_INVALID';
+        }));
+    }
+
+    public function testCounterpartCheckReadsTheOtherSystemAndNeverLogsSecrets()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11', 'remote.user' => 'leser', 'remote.password' => 'lese-pw'];
+        $plenty->remoteTransfers = Fixtures::rawTransfers('am');
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $this->assertSame(['result' => 'ok', 'remote' => true, 'expectedLines' => 1, 'matched' => 0], $results['counterpart']);
+        $counterpart = $plenty->logged('diagnoseCounterpart')[0][3];
+        $this->assertSame('https://p25661.my.plentysystems.com', $counterpart['remoteBaseUrl']);
+        $this->assertSame([900001], $counterpart['counterpartOutbound']['AM-FL']['transfers']);
+        $this->assertSame('name', $counterpart['match']['key']);
+        $this->assertCount(1, $counterpart['match']['missing'], 'no goods in at FL for AM transfer 900001 (spec 4: inbound booking unknown)');
+        $stock = $plenty->logged('diagnoseStock')[0][3];
+        $this->assertSame(107, $stock['warehouseId']);
+        $this->assertSame(2, $stock['rowsRead']);
+        $this->assertSame([101, 201], array_keys($stock['byReason']));
+        $all = json_encode($plenty->logs);
+        $this->assertStringNotContainsString('secret-token-123', $all);
+        $this->assertStringNotContainsString('lese-pw', $all);
+        $this->assertSame('login', $plenty->libCalls[0]['action']);
+        foreach (array_slice($plenty->libCalls, 1) as $call) {
+            $this->assertSame('get', $call['action']);
+            $this->assertSame('/rest/orders', $call['path']);
+            $this->assertArrayNotHasKey('password', $call);
+        }
+    }
+
+    public function testWrongRemotePasswordIsReportedNotFatal()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11', 'remote.user' => 'leser', 'remote.password' => 'falsch'];
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $this->assertSame('LOGIN_FAILED', $results['counterpart']['code']);
+        $this->assertSame('ok', $results['FL-AM']['result']);
+        $this->assertStringNotContainsString('falsch', json_encode($plenty->logs));
+    }
+
+    public function testAmSystemWithSyntheticData()
+    {
+        $plenty = new FakePlenty($this, 'AM');
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11', 'route1.billFrom' => '2026-11-01'];
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $this->assertSame(['AM-FL'], array_values(array_diff(array_keys($results), ['capture', 'counterpart'])));
+        $this->assertSame('STOP', $results['AM-FL']['verdict']);
+        $this->assertSame(['DOUBLE_BILLING'], $results['AM-FL']['stops'], 'synthetic elastic_sync order 412357 for transfer 900001');
+        $this->assertSame(27500, $results['AM-FL']['netCents']);
+        $transfers = $plenty->logged('diagnoseTransfers')[0][3];
+        $this->assertSame(['outbound' => 1, 'inbound' => 1, 'unmatched' => 1, 'internal' => 1], $transfers['overview']['counts']);
+        $this->assertSame([900003], array_column($transfers['overview']['unmatchedTransfer'], 'id'));
+    }
+
+    public function testStorageErrorDuringArchiveIsAStop()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11'];
+        $plenty->storage->failOn = ['diagnose/archive/' => 'write'];
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $this->assertContains('ARCHIVE_UNWRITABLE', $results['FL-AM']['stops']);
+        $this->assertArrayNotHasKey('state/_lock.json', $plenty->storage->objects);
+    }
+
+    public function testUnreadableStateIsNeverOverwritten()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11'];
+        $plenty->storage->objects['diagnose/state/FL-AM/2026-11.json'] = 'kaputt';
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $this->assertSame(['result' => 'stop', 'code' => 'STATE_UNREADABLE'], $results['FL-AM']);
+        $this->assertSame('kaputt', $plenty->storage->objects['diagnose/state/FL-AM/2026-11.json']);
+    }
+
+    public function testCappedModeIsReported()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11', 'general.mode' => 'LIVE', 'route1.mode' => 'LIVE'];
+        $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $capped = $plenty->logged('modeCapped');
+        $this->assertSame(['configured' => 'LIVE', 'executed' => 'DIAGNOSE', 'version' => '0.1.0'], $capped[0][3]);
+        $this->assertSame([], $plenty->storage->keys('archive/'), 'LIVE configured, still only diagnose/');
+        $this->assertSame([], $plenty->storage->keys('test/'));
+    }
+
+    public function testUnresolvableLookupAndStockContractsOnlyCostTheirPart()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11'];
+        $runner = $plenty->runner();
+        TestContainer::reset(); // pluginApp(SystemLookup/StockProbe) now fails like an unknown contract would
+        $results = $runner->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $this->assertSame(['CLIENT_NOT_READY'], $results['FL-AM']['stops'], 'fail closed: client not checked');
+        $this->assertSame(97263, $results['FL-AM']['monthNetCents'], 'the diagnosis itself still runs');
+        $stages = array_map(function (array $log) {
+            return $log[3]['stage'];
+        }, $plenty->logged('unexpectedError'));
+        $this->assertSame(['lookup', 'stock'], $stages);
+        $this->assertStringStartsWith('stock probe unavailable', $plenty->logged('diagnoseStock')[0][3]['error']);
+        $this->assertCount(1, $plenty->logged('runFinished'));
+    }
+}
