@@ -17,12 +17,17 @@ class MemoryStorage implements StorageRepositoryContract
     public $failOn = [];
     /** @var string[] keys in upload order (also overwrites) */
     public $uploads = [];
+    /** @var callable|null test hook after every upload: function (string $key, MemoryStorage $storage) */
+    public $afterUpload = null;
 
     public function uploadObject(string $pluginName, string $key, string $body, bool $publicVisible = false, array $metaData = []): StorageObject
     {
         $this->fail($key, 'write');
         $this->objects[$key] = $body;
         $this->uploads[] = $key;
+        if ($this->afterUpload !== null) {
+            call_user_func($this->afterUpload, $key, $this);
+        }
         return self::object($key, $body);
     }
 

@@ -25,7 +25,8 @@ class CorrectionCalculator
      *                    changed away from the route is credited in full (the goods did not go to the other company)
      * @return array ['lines' => correction lines (archive line format), 'newVariations' => [['transferId',
      *               'variationId', 'quantity', 'invoiceNumber']] (positions added after billing, priced by the caller),
-     *               'invalid' => positions that cannot be compared (STOP), 'deleted' => ids, 'moved' => ids,
+     *               'invalid' => positions that cannot be compared (STOP), 'incomplete' => transfers without warehouses
+     *               (STOP), 'deleted' => ids, 'moved' => ids,
      *               'checked' => int, 'unchanged' => int]
      */
     public static function corrections(array $registry, array $current, string $route, array $cancelled = TransferClassifier::DEFAULT_CANCELLED_STATUSES, array $pair = []): array
@@ -33,6 +34,7 @@ class CorrectionCalculator
         $lines = [];
         $newVariations = [];
         $invalid = [];
+        $incomplete = [];
         $deleted = [];
         $moved = [];
         $checked = 0;
@@ -49,6 +51,10 @@ class CorrectionCalculator
             $billed = self::billedQuantities($entry);
             if ($transfer === null) {
                 $deleted[] = $transferId;
+            } elseif ($transfer['senderWarehouseId'] === null || $transfer['receiverWarehouseId'] === null) {
+                // Missing data is never a credit (verification 11.12.2026): the runner stops (TRANSFER_DATA_MISSING).
+                $incomplete[] = ['transferId' => $transferId, 'problems' => $transfer['relationProblems'] ?? []];
+                continue;
             }
             $wasMoved = $transfer !== null && $pair !== []
                 && ($transfer['senderWarehouseId'] !== $pair['senderWarehouseId'] || $transfer['receiverWarehouseId'] !== $pair['receiverWarehouseId']);
@@ -88,7 +94,8 @@ class CorrectionCalculator
             }
         }
         return [
-            'lines' => $lines, 'newVariations' => $newVariations, 'invalid' => $invalid, 'deleted' => $deleted, 'moved' => $moved,
+            'lines' => $lines, 'newVariations' => $newVariations, 'invalid' => $invalid, 'incomplete' => $incomplete,
+            'deleted' => $deleted, 'moved' => $moved,
             'checked' => $checked, 'unchanged' => $unchanged,
         ];
     }

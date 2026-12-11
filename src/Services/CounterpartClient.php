@@ -70,7 +70,7 @@ class CounterpartClient
             'timeout' => self::TIMEOUT_SECONDS,
         ]);
         if (empty($response['ok']) || !is_string($response['token'] ?? null) || $response['token'] === '') {
-            return ['ok' => false, 'status' => (int)($response['status'] ?? 0), 'error' => $this->mask(self::errorText($response)), 'expiresIn' => null];
+            return ['ok' => false, 'status' => (int)($response['status'] ?? 0), 'error' => $this->maskedError($response), 'expiresIn' => null];
         }
         $this->token = $response['token'];
         $this->secrets[] = $this->token;
@@ -140,7 +140,7 @@ class CounterpartClient
                 'query' => $query + ['page' => $page, 'itemsPerPage' => self::ITEMS_PER_PAGE], 'timeout' => self::TIMEOUT_SECONDS,
             ]);
             if (empty($response['ok']) || !is_array($response['body'] ?? null)) {
-                return ['entries' => $entries, 'info' => $info, 'error' => $this->mask(self::errorText($response))];
+                return ['entries' => $entries, 'info' => $info, 'error' => $this->maskedError($response)];
             }
             $body = $response['body'];
             $info['pages'] = $page;
@@ -168,7 +168,7 @@ class CounterpartClient
             $response = $this->library->call(self::LIB_CALL, $params);
         } catch (\Throwable $e) {
             $this->observations['errors']++;
-            return ['ok' => false, 'lib_error' => $this->mask(TransferService::brief($e))];
+            return ['ok' => false, 'lib_error' => mb_substr($this->mask(get_class($e) . ': ' . $e->getMessage()), 0, 300)];
         }
         if (isset($response['meta']) && is_array($response['meta'])) {
             $this->observations['lastMeta'] = $response['meta'];
@@ -187,12 +187,18 @@ class CounterpartClient
         return $text;
     }
 
+    /** errorText(), masked first and cut afterwards (a secret on the cut would otherwise stay partly visible). */
+    private function maskedError(array $response): string
+    {
+        return mb_substr($this->mask(self::errorText($response)), 0, 500);
+    }
+
     /** Status, lib error, request path and (SDK platform errors) error_msg; never params, token or password. */
     private static function errorText(array $response): string
     {
         if (!empty($response['error'])) {
             return 'External SDK error ' . (int)($response['error_no'] ?? 0) . ': '
-                . (is_string($response['error_msg'] ?? null) ? mb_substr($response['error_msg'], 0, 300) : '');
+                . (is_string($response['error_msg'] ?? null) ? $response['error_msg'] : '');
         }
         $request = is_string($response['meta']['request'] ?? null) ? $response['meta']['request'] : '';
         return 'HTTP ' . (int)($response['status'] ?? 0) . ' ' . (string)($response['lib_error'] ?? 'no response')

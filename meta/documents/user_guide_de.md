@@ -119,6 +119,7 @@ In v0.1 bedeutet ein STOPP nur: So würde eine spätere Version anhalten. Es pas
 | `ORDER_EXISTS_EXTERNAL` | Auftrag `UMB-…` existiert schon | prüfen, wer ihn angelegt hat |
 | `STATE_UNREADABLE` / `STATE_UNWRITABLE` / `ARCHIVE_UNWRITABLE` | Plugin-Speicher hat ein Problem | Log an Claude schicken |
 | `CHECKSUM_UNAVAILABLE` | SHA-256 geht nicht | Log an Claude schicken |
+| `TRANSFER_DATA_MISSING` | Einer schon abgerechneten Umbuchung fehlen Daten (z. B. Lager) | Umbuchung prüfen, Log an Claude schicken |
 
 ## 8. Modi
 

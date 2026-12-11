@@ -68,6 +68,7 @@ class DailyCapture
 
         $indexKey = StateStore::captureIndexKey($root, $global->ownSystem);
         $indexReset = null;
+        $rebuiltFrom = null;
         try {
             $index = $this->store->loadJson($indexKey);
         } catch (\Throwable $e) {
@@ -76,7 +77,10 @@ class DailyCapture
             if ($indexReset === null) {
                 throw $e;
             }
-            $index = null;
+            // Rebuilt from the write-once capture files, so the first captured prices are kept (verification
+            // 11.12.2026: an empty index would capture everything again at today's prices).
+            $index = $this->rebuildIndex($root, $global->ownSystem, $now);
+            $rebuiltFrom = $index['rebuiltFrom'];
         }
         if ($index === null) {
             $index = ['schema' => self::INDEX_SCHEMA, 'system' => $global->ownSystem, 'transfers' => []];
@@ -155,6 +159,12 @@ class DailyCapture
         }
 
         $stored = null;
+        if ($documentTransfers === [] && $indexReset !== null) {
+            // nothing new, but the rebuilt index must be stored
+            $index['transfers'] = $known;
+            $index['updatedAt'] = $now->format('c');
+            $this->store->saveJson($indexKey, $index);
+        }
         if ($documentTransfers !== []) {
             $stored = $this->archive->storeCapture($root, $global->ownSystem, $day, [
                 'system' => $global->ownSystem, 'day' => $day, 'capturedAt' => $now->format('c'), 'mode' => $mode,
@@ -187,7 +197,48 @@ class DailyCapture
             'transferIds' => array_column($documentTransfers, 'id'),
             'indexSize' => count($known),
             'indexReset' => $indexReset,
+            'indexRebuiltFrom' => $rebuiltFrom,
         ];
+    }
+
+    /** Days read back when the index is rebuilt: the lookback window plus one more month. */
+    const REBUILD_MONTHS = self::LOOKBACK_MONTHS + 1;
+
+    /**
+     * Rebuilds the capture index from the capture files <root>capture/<system>/<YYYY-MM>/<YYYY-MM-DD>[_vN].json, oldest
+     * first, with the same rules as the daily capture (the first price above 0 stays).
+     *
+     * @return array index with 'rebuiltFrom' => number of files read
+     * @throws \RuntimeException on a storage error or an unreadable capture file
+     */
+    public function rebuildIndex(string $root, string $system, DateTimeImmutable $now): array
+    {
+        $known = [];
+        $files = 0;
+        $day = PeriodHelper::cycleStart(PeriodHelper::currentPeriod($now))->modify('-' . self::REBUILD_MONTHS . ' months');
+        $last = $now->setTimezone(PeriodHelper::timezone())->format('Y-m-d');
+        while ($day->format('Y-m-d') <= $last) {
+            for ($version = 1; $version <= ArchiveService::MAX_VERSIONS; $version++) {
+                $key = ArchiveService::captureKey($root, $system, $day->format('Y-m-d'), $version);
+                $text = $this->store->readText($key);
+                if ($text === null) {
+                    break;
+                }
+                $document = json_decode($text, true);
+                if (!is_array($document) || !is_array($document['transfers'] ?? null)) {
+                    throw new \RuntimeException('Capture file is not valid JSON: ' . $key);
+                }
+                $files++;
+                foreach ($document['transfers'] as $captured) {
+                    if (is_array($captured) && isset($captured['id'], $captured['lines'])) {
+                        $known[(string)$captured['id']] = self::indexEntry($known[(string)$captured['id']] ?? null, $captured, $day->format('Y-m-d'), $key);
+                    }
+                }
+            }
+            $day = $day->modify('+1 day');
+        }
+        ksort($known, SORT_NUMERIC);
+        return ['schema' => self::INDEX_SCHEMA, 'system' => $system, 'transfers' => $known, 'rebuiltFrom' => $files, 'rebuiltAt' => $now->format('c')];
     }
 
     /**

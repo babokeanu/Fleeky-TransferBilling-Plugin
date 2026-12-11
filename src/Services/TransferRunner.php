@@ -82,6 +82,8 @@ class TransferRunner
     private $unguarded;
     /** @var array plentyId => client lookup of this run */
     private $clients = [];
+    /** @var bool this run lost its lock to another run (keepLock) */
+    private $lockLost = false;
 
     public function __construct(
         PluginConfig $config,
@@ -134,7 +136,8 @@ class TransferRunner
                 return ['skipped' => 'GLOBAL_STATE_UNREADABLE'];
             }
             $this->notifier->error('Run', Notifier::STATE_ERROR, ['key' => StateStore::GLOBAL_KEY, 'message' => $e->getMessage(), 'action' => 'started anew, copy ' . $copy]);
-            $globalState = [];
+            // The configured run token counts as consumed, so the reset alone never starts a manual run.
+            $globalState = ['lastRunToken' => $global->runToken, 'lastRunTokenAt' => $now->format('c'), 'resetAt' => $now->format('c')];
         }
         $newToken = $global->runToken !== '' && ($globalState['lastRunToken'] ?? null) !== $global->runToken;
         $trigger = $newToken ? self::TRIGGER_MANUAL : self::TRIGGER_SCHEDULE;
@@ -183,6 +186,7 @@ class TransferRunner
         }
 
         $results = [];
+        $this->lockLost = false;
         try {
             // Read again under the lock (review 2): another run may have consumed the token or done the capture meanwhile.
             try {
@@ -254,7 +258,9 @@ class TransferRunner
                 && $this->keepLock($now, $startedAt)) {
                 $results['counterpart'] = $this->runCounterpart($global, $period, $now);
             }
-            $this->saveGlobal($globalState);
+            if (!$this->lockLost) {
+                $this->saveGlobal($globalState);
+            }
 
             $this->notifier->report('Run', Notifier::RUN_FINISHED, [
                 'period' => $period,
@@ -283,8 +289,11 @@ class TransferRunner
         $zone = PeriodHelper::timezone();
         $start = PeriodHelper::cycleStart($period);
         $end = PeriodHelper::cycleEnd($period);
-        $registry = self::registryBefore($this->billed->load($root, $global->ownSystem), $route->code, $period);
-        $billedIds = BilledRegistry::billedIds($registry, $route->code);
+        $fullRegistry = $this->billed->load($root, $global->ownSystem);
+        // Never billed again: any transfer in the registry, whichever month billed it (spec 5.8.1, verification 11.12.2026).
+        $billedIds = BilledRegistry::billedIds($fullRegistry, $route->code);
+        // Corrections only for transfers billed before this month.
+        $registry = self::registryBefore($fullRegistry, $route->code, $period);
         // The window reaches back to the cutoff and to the earliest billed month of the route, so every billed transfer
         // that still exists is found: a billed transfer missing from a complete search is deleted (spec 5.8).
         $earliest = $start;
@@ -314,7 +323,7 @@ class TransferRunner
             $current[(int)$transfer['id']] = $transfer;
         }
         $billedCurrent = [];
-        foreach ($billedIds as $billedId) {
+        foreach (BilledRegistry::billedIds($registry, $route->code) as $billedId) {
             $billedCurrent[$billedId] = $current[$billedId] ?? null;
         }
         $corrections = CorrectionCalculator::corrections($registry, $billedCurrent, $route->code, $global->cancelledStatuses, [
@@ -343,7 +352,8 @@ class TransferRunner
         try {
             $index = $this->store->loadJson(StateStore::captureIndexKey($root, $global->ownSystem));
         } catch (\Throwable $e) {
-            // The capture repairs the index (DailyCapture); here the month is priced with run-day prices and says so.
+            // Normally repaired by the capture of this run (DailyCapture); still unreadable here: never price silently
+            // with run-day prices (STOP STATE_UNREADABLE below).
             $index = null;
             $captureIndexError = $e->getMessage();
         }
@@ -416,6 +426,12 @@ class TransferRunner
         }
         if ($client['error'] !== null) {
             $stops[StopException::CLIENT_NOT_READY] = ['plentyId' => $route->plentyId, 'error' => $client['error']];
+        }
+        if ($captureIndexError !== null) {
+            $stops[StopException::STATE_UNREADABLE] = ['key' => StateStore::captureIndexKey($root, $global->ownSystem), 'message' => $captureIndexError];
+        }
+        if ($corrections['incomplete'] !== []) {
+            $stops[StopException::TRANSFER_DATA_MISSING] = ['billedTransfers' => $corrections['incomplete']];
         }
         if ($stops !== []) {
             $verdict = WriteGate::VERDICT_STOP_VALUE;
@@ -1064,9 +1080,11 @@ class TransferRunner
      */
     private function keepLock(DateTimeImmutable $now, float $startedAt): bool
     {
-        if ($this->store->refreshLock($now->modify('+' . (int)(microtime(true) - $startedAt) . ' seconds'))) {
+        if (!$this->lockLost && $this->store->refreshLock($now->modify('+' . (int)(microtime(true) - $startedAt) . ' seconds'))) {
             return true;
         }
+        // From now on this run saves nothing global any more (the other run's state wins).
+        $this->lockLost = true;
         $this->notifier->error('Run', Notifier::STATE_ERROR, ['key' => StateStore::LOCK_KEY, 'message' => 'lock no longer held by this run', 'action' => 'run stopped']);
         return false;
     }

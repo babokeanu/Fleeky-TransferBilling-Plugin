@@ -71,4 +71,16 @@ class CounterpartClientTest extends TestCase
         $error = $client->ordersByExternalId('UMB-FL-AM-2026-11')['error'];
         $this->assertStringContainsString('token *** and password ***', $error);
     }
+
+    /** Verification #7: masked before cut, so a secret on the cut stays hidden. */
+    public function testSecretOnTheCutIsMasked()
+    {
+        $lib = $this->getMockBuilder(LibraryCallContract::class)->getMock();
+        $lib->method('call')->willReturnCallback(function (string $name, array $params) {
+            throw new \RuntimeException(str_pad('', 270, 'x') . 'pw-sehr-geheim-und-lang');
+        });
+        $client = new CounterpartClient($lib);
+        $error = $client->connect('https://p1.my.plentysystems.com', 'u', 'pw-sehr-geheim-und-lang')['error'];
+        $this->assertStringNotContainsString('pw-sehr', $error);
+    }
 }

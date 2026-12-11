@@ -40,6 +40,8 @@ class StopException extends \RuntimeException
     const ARCHIVE_UNWRITABLE = 'ARCHIVE_UNWRITABLE';
     /** hash('sha256') is not available at runtime (spec 5.4). */
     const CHECKSUM_UNAVAILABLE = 'CHECKSUM_UNAVAILABLE';
+    /** A billed transfer lacks data needed to compare it (e.g. its warehouses); never credited on missing data. */
+    const TRANSFER_DATA_MISSING = 'TRANSFER_DATA_MISSING';
     /** A write was attempted without an open write gate (WriteGate::assertPermits; no write call exists in v0.1). */
     const WRITE_GATE = 'WRITE_GATE';
 
@@ -47,7 +49,7 @@ class StopException extends \RuntimeException
         self::CONFIG_INCOMPLETE, self::CONFIG_INVALID, self::ORDER_SEARCH_LIMIT, self::ORDER_SEARCH_FAILED,
         self::UNEXPECTED_ITEM_TYPE, self::INVALID_QUANTITY, self::ZERO_PRICE, self::NEGATIVE_TOTAL, self::DOUBLE_BILLING,
         self::CLIENT_NOT_READY, self::ORDER_EXISTS_EXTERNAL, self::COUNTERPART_MISMATCH, self::STATE_UNREADABLE,
-        self::STATE_UNWRITABLE, self::ARCHIVE_UNWRITABLE, self::CHECKSUM_UNAVAILABLE, self::WRITE_GATE,
+        self::STATE_UNWRITABLE, self::ARCHIVE_UNWRITABLE, self::CHECKSUM_UNAVAILABLE, self::WRITE_GATE, self::TRANSFER_DATA_MISSING,
     ];
 
     /** @var string */

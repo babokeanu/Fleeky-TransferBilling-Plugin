@@ -70,7 +70,7 @@ class CorrectionCalculatorTest extends TestCase
         $result = CorrectionCalculator::corrections($this->registry(), [445697 => null], 'FL-AM');
         $this->assertSame(0, $result['checked']);
         $result = CorrectionCalculator::corrections(['transfers' => []], [], 'FL-AM');
-        $this->assertSame(['lines' => [], 'newVariations' => [], 'invalid' => [], 'deleted' => [], 'moved' => [], 'checked' => 0, 'unchanged' => 0], $result);
+        $this->assertSame(['lines' => [], 'newVariations' => [], 'invalid' => [], 'incomplete' => [], 'deleted' => [], 'moved' => [], 'checked' => 0, 'unchanged' => 0], $result);
     }
 
     /** Review finding: an unreadable quantity must never become a credit. */
@@ -99,5 +99,17 @@ class CorrectionCalculatorTest extends TestCase
         $this->assertSame('19.6 (Lager geändert)', $result['lines'][0]['status']);
         $unchanged = CorrectionCalculator::corrections($this->registry(), [444758 => Fixtures::transfer('fl', 444758)], 'FL-AM', [1990], $pair);
         $this->assertSame([], $unchanged['lines']);
+    }
+
+    /** Verification #5: a billed transfer without warehouses is never credited. */
+    public function testMissingWarehousesAreIncompleteNotMoved()
+    {
+        $broken = Fixtures::transfer('fl', 444758);
+        $broken['receiverWarehouseId'] = null;
+        $broken['relationProblems'] = ['receiver warehouse missing'];
+        $result = CorrectionCalculator::corrections($this->registry(), [444758 => $broken], 'FL-AM', [1990], ['senderWarehouseId' => 107, 'receiverWarehouseId' => 105]);
+        $this->assertSame([], $result['lines']);
+        $this->assertSame([], $result['moved']);
+        $this->assertSame([['transferId' => 444758, 'problems' => ['receiver warehouse missing']]], $result['incomplete']);
     }
 }

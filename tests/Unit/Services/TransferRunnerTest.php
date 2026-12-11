@@ -295,10 +295,12 @@ class TransferRunnerTest extends TestCase
 
         $summary = $plenty->logged('diagnoseSummary')[0][3];
         $this->assertSame([2, 0, [999999], [], 1], [$summary['corrections']['checked'], $summary['corrections']['unchanged'], $summary['corrections']['deleted'], $summary['corrections']['moved'], $summary['corrections']['newPositions']]);
-        // November 972.63 + catch-ups from October without 438078 (4,143.03 − 2,268.00 = 1,875.03) + 2 × 18.905 (added
-        // heater) − 10 × 2.06 (deleted 999999) = 2,864.87; 444758 is billed in a later month and ignored here.
-        $this->assertSame(97263 + 187503 + 3781 - 2060, $results['FL-AM']['netCents']);
-        $this->assertSame([5, 3, 2], [$summary['bill']['transfers'], $summary['bill']['catchUp'], $summary['bill']['corrections']]);
+        // 444758 is billed (in December) and never billed again, also not in a forced earlier month (verification
+        // 11.12.2026): November 103.00 (446039) + catch-ups from October without 438078 (4,143.03 − 2,268.00 =
+        // 1,875.03) + 2 × 18.905 (added heater) − 10 × 2.06 (deleted 999999) = 1,995.24.
+        $this->assertSame(10300 + 187503 + 3781 - 2060, $results['FL-AM']['netCents']);
+        $this->assertSame([4, 3, 2], [$summary['bill']['transfers'], $summary['bill']['catchUp'], $summary['bill']['corrections']]);
+        $this->assertSame([444758], $plenty->logged('diagnoseTransfers')[0][3]['alreadyBilled']);
     }
 
     public function testRegistryBeforeKeepsOnlyEarlierMonthsOfTheRoute()
@@ -337,6 +339,13 @@ class TransferRunnerTest extends TestCase
         $this->assertSame('{kaputt', $plenty->storage->objects['state/_global_unreadable_20261211-090000.json']);
         $this->assertSame('2026-12-11', json_decode($plenty->storage->objects['state/_global.json'], true)['lastCaptureDay']);
         $this->assertStringStartsWith('started anew', $plenty->logged('stateError')[0][3]['action']);
+        // with a run token in the configuration the reset alone starts no manual run
+        $withToken = new FakePlenty($this, 'FL');
+        $withToken->config += ['general.runToken' => 'alt'];
+        $withToken->storage->objects['state/_global.json'] = '{kaputt';
+        $withToken->runner()->run(self::berlin('2026-12-11T09:00:00+01:00'));
+        $this->assertSame([], $withToken->logged('manualRun'));
+        $this->assertSame('alt', json_decode($withToken->storage->objects['state/_global.json'], true)['lastRunToken']);
 
         $other = new FakePlenty($this, 'FL');
         $other->storage->objects['state/_global.json'] = '{}';
@@ -357,11 +366,50 @@ class TransferRunnerTest extends TestCase
         $this->assertSame('ok', $results['FL-AM']['result']);
         $this->assertNull($plenty->logged('diagnoseSummary')[0][3]['prices']['captureIndexError'], 'repaired before the diagnosis');
 
-        $plenty->storage->objects['diagnose/state/FL/captured.json'] = 'x';
+        // A storage error on the index is never priced silently with run-day prices: STOP.
+        $plenty->storage->failOn = ['diagnose/state/FL/captured.json' => 'read'];
         $plenty->config['general.runToken'] = 't2';
         $plenty->clearLogs();
-        $plenty->runner()->run(self::berlin('2026-12-11T11:00:00+01:00'));
-        $this->assertStringContainsString('not valid JSON', $plenty->logged('diagnoseSummary')[0][3]['prices']['captureIndexError']);
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T11:00:00+01:00'));
+        $this->assertContains('STATE_UNREADABLE', $results['FL-AM']['stops']);
+        $this->assertStringContainsString('could not be read', $plenty->logged('diagnoseSummary')[0][3]['prices']['captureIndexError']);
+    }
+
+    /** Verification #3: after a corrupt index the first captured prices survive (rebuilt from the capture files). */
+    public function testRebuiltIndexKeepsTheFirstCapturedPrices()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config['route1.billFrom'] = '2026-11-01';
+        $plenty->runner()->run(self::berlin('2026-11-25T12:00:00+01:00'));
+        $plenty->variations['1279']['salesPrices']['1'] = 67.49;
+        $plenty->variations['2143']['salesPrices']['1'] = 7.35;
+        $plenty->storage->objects['diagnose/state/FL/captured.json'] = '{kaputt';
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11'];
+        $plenty->clearLogs();
+        $results = $plenty->runner()->run(self::berlin('2026-12-12T10:00:00+01:00'));
+        $capture = $plenty->logged('dailyCapture')[0][3];
+        $this->assertSame(1, $capture['indexRebuiltFrom']);
+        $this->assertSame(1, $capture['new'], 'only 451825 (created 08.12.) is new after the rebuild');
+        $this->assertSame(97263, $results['FL-AM']['netCents'], 'November at the prices of 25.11., not the raised ones');
+    }
+
+    /** Verification #4: a run that lost its lock saves nothing global any more. */
+    public function testARunThatLostItsLockDoesNotOverwriteTheOtherRun()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->config += ['general.runToken' => 'T1', 'general.forcePeriod' => '2026-11'];
+        $plenty->storage->afterUpload = function (string $key, $storage) {
+            if (strpos($key, 'diagnose/capture/') === 0) {
+                $storage->afterUpload = null;
+                $storage->objects['state/_lock.json'] = json_encode(['since' => '2026-12-11T10:55:00+01:00', 'owner' => 'other']);
+                $storage->objects['state/_global.json'] = json_encode(['lastRunToken' => 'T2', 'lastCaptureDay' => '2026-12-11']);
+            }
+        };
+        $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
+        $this->assertSame(['result' => 'error', 'code' => 'LOCK_LOST'], $results['FL-AM']);
+        $this->assertArrayNotHasKey('counterpart', $results);
+        $this->assertSame('T2', json_decode($plenty->storage->objects['state/_global.json'], true)['lastRunToken']);
+        $this->assertSame('other', json_decode($plenty->storage->objects['state/_lock.json'], true)['owner'], 'the other lock is not deleted');
     }
 
     /** Review 2 #3: the capture day is stored before the capture runs. */
