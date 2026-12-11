@@ -134,6 +134,8 @@ class TransferService
                     $this->applyFilters($filters, $outcome['info']);
                     $outcome['info']['pages'] = 0;
                     $outcome['info']['complete'] = false;
+                    $lastId = null;
+                    $descending = true;
                     for ($page = 1; $page <= self::MAX_PAGES; $page++) {
                         $result = $contactId > 0
                             ? $this->orders->allOrdersByContact($contactId, $page, self::ITEMS_PER_PAGE, self::CONTACT_WITH)
@@ -157,8 +159,16 @@ class TransferService
                             if ($created === null || $stopBefore === null || $created >= $stopBefore) {
                                 $allOlder = false;
                             }
+                            // Early stop only while the IDs are seen strictly descending (Douglas live T1-20); any
+                            // other order means the remaining pages may hold newer orders.
+                            $id = (int)($plain['id'] ?? 0);
+                            if ($lastId !== null && $id >= $lastId) {
+                                $descending = false;
+                            }
+                            $lastId = $id;
                         }
-                        if ($result->isLastPage() || ($stopBefore !== null && $count > 0 && $allOlder)) {
+                        $outcome['info']['idsDescending'] = $descending;
+                        if ($result->isLastPage() || ($stopBefore !== null && $count > 0 && $allOlder && $descending)) {
                             $outcome['info']['complete'] = true;
                             break;
                         }

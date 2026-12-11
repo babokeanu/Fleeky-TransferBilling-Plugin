@@ -61,6 +61,8 @@ class FakePlenty
     public $libCalls = [];
     /** @var MockObject */
     public $orders;
+    /** @var bool allOrdersByContact returns IDs ascending (default descending, as live) */
+    public $contactAscending = false;
 
     public function __construct(TestCase $test, string $system)
     {
@@ -122,7 +124,7 @@ class FakePlenty
         $repo->method('allOrdersByContact')->willReturnCallback(function (int $contactId, int $page, int $perPage) {
             $orders = $this->contactOrders;
             usort($orders, function ($a, $b) {
-                return $b['id'] <=> $a['id'];
+                return $this->contactAscending ? $a['id'] <=> $b['id'] : $b['id'] <=> $a['id'];
             });
             return $this->page($orders, $page, $perPage);
         });

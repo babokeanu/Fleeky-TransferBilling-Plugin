@@ -246,4 +246,20 @@ class TransferRunnerTest extends TestCase
         $this->assertStringStartsWith('stock probe unavailable', $plenty->logged('diagnoseStock')[0][3]['error']);
         $this->assertCount(1, $plenty->logged('runFinished'));
     }
+
+    /** Pages in ascending ID order must not end the contact search early (the December invoice is on the last page). */
+    public function testContactSearchDoesNotStopEarlyWhenOrdersAreNotDescending()
+    {
+        $plenty = new FakePlenty($this, 'FL');
+        $plenty->contactAscending = true;
+        // 100 old orders first, then the real ones: with per-page 100 the first page is entirely older than the window.
+        $old = [];
+        for ($i = 1; $i <= 100; $i++) {
+            $old[] = ['id' => $i, 'typeId' => 1, 'statusId' => 7, 'createdAt' => '2020-01-01T00:00:00+01:00', 'properties' => [], 'orderItems' => [], 'documents' => []];
+        }
+        $plenty->contactOrders = array_merge($old, $plenty->contactOrders);
+        $results = $plenty->runner()->run(self::berlin('2027-01-01T06:30:00+01:00'));
+        $this->assertContains('DOUBLE_BILLING', $results['FL-AM']['stops']);
+        $this->assertFalse($plenty->logged('elasticSync')[0][3]['contactSearch']['idsDescending']);
+    }
 }
