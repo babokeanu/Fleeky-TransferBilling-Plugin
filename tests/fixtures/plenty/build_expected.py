@@ -7,7 +7,7 @@ not 8.x and not 19.9; net = sales price gross / 1.19 rounded half up to cents; u
 month total rounded half up once; VAT 19 % rounded half up.
 
 Run from the repository root:  python3 -I tests/fixtures/plenty/build_expected.py
-Writes tests/fixtures/plenty/<fl|am>/expected.json.
+Writes tests/fixtures/plenty/<fl|am|am_synthetic>/expected.json.
 """
 import json
 import os
@@ -27,6 +27,12 @@ SYSTEMS = {
         'periods': ['2026-09', '2026-10', '2026-11', '2026-12'],
     },
     'am': {
+        'routes': {'AM-FL': (116, 112)},
+        'transfers': 'transfers_2026-09_2026-12.json',
+        'contact': 'contact_134850.json',
+        'periods': ['2026-09', '2026-10', '2026-11', '2026-12'],
+    },
+    'am_synthetic': {
         'routes': {'AM-FL': (116, 112)},
         'transfers': 'transfers_2026-11_2026-12.json',
         'contact': 'contact_134850.json',

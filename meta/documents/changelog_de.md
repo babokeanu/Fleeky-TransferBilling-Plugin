@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.1.1 (14.12.2026)
+
+- Artikelname im Archiv und in der ZERO_PRICE-Liste: Positionsname der Umbuchung (z. B. „Lash & Brow Elixir“) statt Variantenname („Single“).
+- Testdaten AM jetzt echt (lesend geholt am 14.12.2026): AM-FL September 540,00 €, Oktober 550,00 €, November keine Umbuchung. Erfundene Sonderfälle bleiben getrennt in `tests/fixtures/plenty/am_synthetic/`.
+
 ## 0.1.0 (11.12.2026) – Diagnose, nur lesen
 
 - Erste Version. Läuft in beiden Plenty-Systemen (Fleeky 49768, Augenmanufaktur 25661), gleiche Software, je System eigene Konfiguration („Eigenes System“).

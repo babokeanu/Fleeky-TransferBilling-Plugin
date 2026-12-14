@@ -2,7 +2,7 @@
   "name": "FleekyTransferBilling",
   "namespace": "FleekyTransferBilling",
   "type": "general",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Monatliche Sammelrechnungen für Warenumbuchungen zwischen Fleeky, Skinboom und Augenmanufaktur. v0.1: Diagnose, nur lesen.",
   "shortDescription": {
     "de": "Umbuchungsrechnungen FL/SB/AM automatisieren (privat, Fleeky GmbH)",

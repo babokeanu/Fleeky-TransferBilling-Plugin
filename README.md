@@ -8,7 +8,7 @@ Privates PlentyONE-Plugin der Fleeky GmbH und der Augenmanufaktur by Adam & Eve 
 - Änderungen: [`meta/documents/changelog_de.md`](meta/documents/changelog_de.md)
 - Vorbild: Douglas-Plugin `FleekyDouglasBilling` v0.2.0 (gleicher Aufbau, gleiche Modi, gleiche Sicherheitsregeln)
 
-## Stand: v0.1.0 – Diagnose (nur lesen)
+## Stand: v0.1.1 – Diagnose (nur lesen)
 
 `Mode::MAX_SUPPORTED` ist `DIAGNOSE`: TEST und LIVE laufen als DIAGNOSE (`modeCapped` im Log). Das Plugin liest Plenty und schreibt nur in seinen eigenen Plugin-Speicher.
 
@@ -84,9 +84,10 @@ python3 -I tools/generate_config.py                      # nach Änderungen an d
 python3 -I tests/fixtures/plenty/build_expected.py       # Sollwerte der Testdaten neu rechnen
 ```
 
-Stand 11.12.2026: 587 Tests grün, PHPCS (PHP 7.3–8.0) grün. Die Plenty-Stubs (`plentymarkets/plugin-interface`, Branch `beta7`, Commit `3893fe67`) sind Dev-Abhängigkeit; `tests/Shims/` ersetzt eine fehlerhafte Stub-Datei (`docs/stub-checks.md`).
+Stand 14.12.2026: 593 Tests grün, PHPCS (PHP 7.3–8.0) grün. Die Plenty-Stubs (`plentymarkets/plugin-interface`, Branch `beta7`, Commit `3893fe67`) sind Dev-Abhängigkeit; `tests/Shims/` ersetzt eine fehlerhafte Stub-Datei (`docs/stub-checks.md`).
 
 Testdaten (`tests/fixtures/plenty/`):
 - `fl/`: echte Umbuchungsaufträge des Fleeky-Systems 09–12/2026, Aufträge des Kontakts 29439 (elastic_sync), Varianten mit Verkaufspreisen – nur lesend geholt am 11.12.2026, ohne Personen- und Adressdaten.
-- `am/`: **synthetisch** aus den Beispielen der Vorgabe (Abschnitte 4, 5.3, 5.9), weil das AM-System nicht lesbar war. Zum Ersetzen durch echte, anonymisierte AM-Daten markiert (`"_synthetic": true`).
+- `am/`: echte Umbuchungsaufträge des AM-Systems ab 09/2026, Aufträge des Kontakts 134850, Varianten mit Preisen – nur lesend geholt am 14.12.2026, ohne Personen- und Adressdaten.
+- `am_synthetic/`: erfundene AM-Sonderfälle (Rückrichtung, fremdes Lager, Freitextposition), die in den echten Daten nicht vorkommen (`"_synthetic": true`).
 - `*/expected.json`: Sollwerte aus dem unabhängigen Rechenwerk `build_expected.py` (Python, `Decimal`).

@@ -2,13 +2,13 @@
 
 Alle PlentyONE-Schnittstellen, die das Plugin in v0.1 nutzt, und die für v0.2/v0.3 vorgeprüften. Für jeden Eintrag: Signatur, Beleg, Status. Abweichungen von der Vorgabe (`docs/masterprompt.md`) stehen in Abschnitt 5, die Live-Tests in Abschnitt 6, Befunde aus den echten Daten in Abschnitt 7.
 
-Stand: 11.12.2026, v0.1.0.
+Stand: 14.12.2026, v0.1.1 (echte AM-Daten statt synthetischer, Artikelname aus der Umbuchungsposition).
 
 ## 0. Quellen
 
 - **Stubs:** `plentymarkets/plugin-interface`, Branch `beta7`, Commit `3893fe67` (Dev-Abhängigkeit in `composer.json`, wie im Douglas-Plugin). Zitierweise `Pfad:Zeile` relativ zu `vendor/plentymarkets/plugin-interface/`.
 - **Douglas-Plugin** `FleekyDouglasBilling` v0.2.0, `docs/stub-checks.md` (live geprüft 13.–15.10.2026). Was dort live geprüft ist, gilt hier weiter und wird mit „Douglas T1-nn“ zitiert.
-- **Live-Daten** vom 11.12.2026, nur lesend über die REST-API des Fleeky-Systems 49768 (Werkzeug `plenty-abfrage`, nur GET): Umbuchungsaufträge ab 01.09.2026, Aufträge von Kontakt 29439, Varianten mit Verkaufspreisen. Das AM-System 25661 war auf dem Rechner nicht eingerichtet (kein Lesezugriff).
+- **Live-Daten** vom 11.12.2026, nur lesend über die REST-API des Fleeky-Systems 49768 (Werkzeug `plenty-abfrage`, nur GET): Umbuchungsaufträge ab 01.09.2026, Aufträge von Kontakt 29439, Varianten mit Verkaufspreisen. AM-System 25661 seit 14.12.2026 ebenfalls lesbar: Umbuchungsaufträge ab 01.09.2026, Aufträge von Kontakt 134850, Varianten.
 
 ## 1. Kurzfassung
 
@@ -123,7 +123,7 @@ Stand: 11.12.2026, v0.1.0.
 | T1-13 | Warenbewegungen | `diagnoseStock` | Felder, Gründe, Filter wirksam (`rowsInWindow` = `rowsRead`) |
 | T1-14 | REST anderes System | `diagnoseCounterpart` | `login.ok: true`, `counterpartOutbound` mit den Umbuchungen der Gegenseite |
 | T1-15 | Abnahme November FL | `diagnoseSummary` FL-AM/SB-AM 2026-11 | FL-AM: 2 Umbuchungen, 972,63 € netto; Preise = elastic_sync (`elasticSync.priceComparison`, Differenz 0) |
-| T1-16 | Abnahme November AM | `diagnoseSummary` AM-FL 2026-11 | Anzahl und Summe = Keanus Prüfung |
+| T1-16 | Abnahme November AM | `diagnoseSummary` AM-FL 2026-11 | keine Umbuchung im November → `NOTHING_TO_BILL`; zusätzlich manuell 2026-10: 1 Umbuchung, 550,00 € netto |
 | T1-17 | Buchungsdatum | `diagnoseTransfers.bookingDates`, `bookingDateConflicts` | Klärung Typ 11 vs. `createdAt` |
 | T1-18 | Tageserfassung | `dailyCapture` | erste Erfassung mit allen Umbuchungen der letzten Monate, danach nur neue/geänderte |
 | T1-19 | Dezember-Probe | manueller Lauf ab 01.01.2027 | FL-AM: STOPP `ZERO_PRICE` (Wax Oil) und `DOUBLE_BILLING` (Rechnung 2020317287), solange nicht storniert/gepflegt |
@@ -138,3 +138,12 @@ Stand: 11.12.2026, v0.1.0.
 - Verkaufspreis ID 1 = 0 bei Wax Oil 1211 und den Skinboom Cartridges 2732, 2733, 2734 (in 444231).
 - `storageCosts` ist meist der Nettopreis, aber nicht immer (C Drip 2188: 0 bei Preis 59,00 €; Hydrating 2090: 8,32 = 9,90 ÷ 1,19).
 - Monatssummen nach der neuen Regel (Preise vom 11.12.2026): FL-AM 10/2026 4.143,03 €, 11/2026 972,63 €; SB-AM 09/2026 136,56 €, 10/2026 2.521,20 €, 11/2026 12.867,10 € (nur Diagnose, Skinboom erst ab 12/2026).
+
+## 8. Befunde aus den Live-Daten (AM, 14.12.2026)
+
+- Nur 2 Umbuchungen seit 01.09.2026, beide 116 → 112 (AM-FL), Status 19.6: 406482 (29.09., 270 × Lift Tool, Variante 4969) und 412224 (22.10., 20 × Lash & Brow Elixir, Variante 7921). Im November keine.
+- Nach der neuen Regel: September 540,00 € (4,7599 ÷ 1,19 = 4,00 × 50 % × 270), Oktober 550,00 € (65,45 → 55,00 × 50 % × 20) netto.
+- Die zugehörigen elastic_sync-Aufträge 406721 (Rechnung AM-RE359580) und 412357 (AM-RE361577) haben **keine Artikelzeilen**, nur Versandkosten 0,00 € – die AM-Umbuchungen wurden also mit 0,00 € abgerechnet (Vorgabe 5.9).
+- Zusätzlich gibt es am Kontakt 134850 den Handauftrag 411893 (21.10.2026, Herkunft `ManualEntry`, Position „Weiterberechnung der…“, 965,88 € netto, Rechnung AM-RE361526 nach Storno von AM-RE361520). Er hat keine Umbuchungs-ID in Eigenschaft 7 und wird deshalb nicht als Doppelabrechnung erkannt. **Klärung Keanu:** Was wurde damit weiterberechnet?
+- Die Verkaufspreis-IDs 2 und 5 gibt es im AM-System nicht (dort 31, 33, 35, 36). Die Vergleichspreise sind im AM-System also leer; ggf. „Vergleichspreise“ im AM-System auf `35` stellen (35 = Nettopreis, z. B. 55,00 bzw. 3,9999).
+- Der Variantenname ist im AM-System nur ein Merkmal („Single“, „Y-Tool“). Seit v0.1.1 steht im Archiv der Positionsname der Umbuchung, der Variantenname nur als Ersatz.

@@ -1,0 +1,152 @@
+{
+ "_source": "SYNTHETISCH aus Vorgabe Abschnitt 4, 5.3 und 5.9 (AM-Zugang war auf dem Mac mini nicht eingerichtet). Durch echte, anonymisierte AM-Daten ersetzen (GET /rest/orders?orderType=15 im AM-System 25661). Aufträge 412357 (→ AM-RE361577) und 406721: 0,00 €, keine Artikelzeilen (Vorgabe 5.9); Umbuchungs-IDs in Eigenschaft 7 und die zweite Rechnungsnummer sind erfunden.",
+ "_synthetic": true,
+ "entries": [
+  {
+   "id": 412357,
+   "typeId": 1,
+   "statusId": 7.99,
+   "statusName": "7.99 | Ohne Warenausgang",
+   "plentyId": 25661,
+   "referrerId": 0,
+   "createdAt": "2026-11-13T06:05:00+01:00",
+   "updatedAt": "2026-11-13T06:05:00+01:00",
+   "relations": [
+    {
+     "orderId": 412357,
+     "referenceType": "warehouse",
+     "referenceId": 116,
+     "relation": "sender"
+    },
+    {
+     "orderId": 412357,
+     "referenceType": "contact",
+     "referenceId": 134850,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [],
+   "properties": [
+    {
+     "orderId": 412357,
+     "typeId": 7,
+     "value": "900001"
+    },
+    {
+     "orderId": 412357,
+     "typeId": 66,
+     "value": "elastic_sync"
+    },
+    {
+     "orderId": 412357,
+     "typeId": 33,
+     "value": "AM-RE361577"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 4123570,
+     "orderId": 412357,
+     "typeId": 6,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Versandkosten",
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "priceOriginalNet": 0,
+       "priceNet": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ],
+   "documents": [
+    {
+     "id": 2886499,
+     "orderId": 412357,
+     "type": "invoice",
+     "number": "AM-RE361577",
+     "numberWithPrefix": "AM-RE361577",
+     "status": "done",
+     "createdAt": "2026-11-13T06:05:00+01:00"
+    }
+   ]
+  },
+  {
+   "id": 406721,
+   "typeId": 1,
+   "statusId": 7.99,
+   "statusName": "7.99 | Ohne Warenausgang",
+   "plentyId": 25661,
+   "referrerId": 0,
+   "createdAt": "2026-12-04T06:05:00+01:00",
+   "updatedAt": "2026-12-04T06:05:00+01:00",
+   "relations": [
+    {
+     "orderId": 406721,
+     "referenceType": "warehouse",
+     "referenceId": 116,
+     "relation": "sender"
+    },
+    {
+     "orderId": 406721,
+     "referenceType": "contact",
+     "referenceId": 134850,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [],
+   "properties": [
+    {
+     "orderId": 406721,
+     "typeId": 7,
+     "value": "900005"
+    },
+    {
+     "orderId": 406721,
+     "typeId": 66,
+     "value": "elastic_sync"
+    },
+    {
+     "orderId": 406721,
+     "typeId": 33,
+     "value": "AM-RE361999"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 4067210,
+     "orderId": 406721,
+     "typeId": 6,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Versandkosten",
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "priceOriginalNet": 0,
+       "priceNet": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ],
+   "documents": [
+    {
+     "id": 2847047,
+     "orderId": 406721,
+     "type": "invoice",
+     "number": "AM-RE361999",
+     "numberWithPrefix": "AM-RE361999",
+     "status": "done",
+     "createdAt": "2026-12-04T06:05:00+01:00"
+    }
+   ]
+  }
+ ]
+}

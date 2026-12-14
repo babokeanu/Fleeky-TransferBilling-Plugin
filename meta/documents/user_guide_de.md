@@ -1,6 +1,6 @@
 # Handbuch FleekyTransferBilling (Umbuchungsrechnung)
 
-Stand: v0.1.0 (11.12.2026) – **Diagnose, nur lesen.**
+Stand: v0.1.1 (14.12.2026) – **Diagnose, nur lesen.**
 
 ## 1. Was das Plugin macht
 
@@ -81,6 +81,8 @@ Nach dem Speichern wirken die Werte ohne erneutes Bereitstellen.
 Ohne manuellen Lauf prüft das Plugin automatisch am 1., 2. und 3. jedes Monats ab 06:00 Uhr den Vormonat, und es macht jeden Tag einmal die Tageserfassung.
 
 **Erwartung für November 2026 (Fleeky):** FL-AM 2 Umbuchungen, 972,63 € netto, 184,80 € USt, 1.157,43 € brutto; die Preise je Umbuchung sind gleich den elastic_sync-Aufträgen 445020 und 446401. Weil „Abrechnung ab“ der 01.12.2026 ist, steht bei `bill` (was abgerechnet würde) 0,00 € und das Ergebnis `NOTHING_TO_BILL` – die Monatswerte stehen unter `month`.
+
+**Erwartung AM-System:** Im November gibt es keine Umbuchung (`NOTHING_TO_BILL`, `month` 0,00 €). Zum Vergleich lohnt ein zweiter Lauf mit `2026-10`: 1 Umbuchung (412224, 20 × Lash & Brow Elixir), 550,00 € netto; der alte elastic_sync-Auftrag 412357 steht dort mit 0,00 €.
 
 ## 6. Die Log-Einträge
 

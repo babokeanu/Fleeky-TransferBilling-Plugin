@@ -1,17 +1,29 @@
 {
- "_source": "SYNTHETISCH aus Vorgabe Abschnitt 4, 5.3 und 5.9 (AM-Zugang war auf dem Mac mini nicht eingerichtet). Durch echte, anonymisierte AM-Daten ersetzen (GET /rest/orders?orderType=15 im AM-System 25661). Preis aus Vorgabe 5.3: AM Lash & Brow Elixir (7921) 65,45 € → 55,00 €.",
- "_synthetic": true,
+ "_source": "AM-System 25661, GET /rest/items/variations?with=variationSalesPrices, gelesen 14.12.2026",
  "variations": {
+  "4969": {
+   "itemId": 101441,
+   "number": "AUG-42800",
+   "name": "Y-Tool",
+   "storageCosts": 4,
+   "purchasePrice": 0.02,
+   "salesPrices": {
+    "1": 4.7599,
+    "31": 0,
+    "35": 3.9999,
+    "36": 1.2376
+   }
+  },
   "7921": {
-   "itemId": 0,
-   "number": "AUG-SYNTH-7921",
-   "name": "AM Lash & Brow Elixir",
-   "storageCosts": 55.0,
-   "purchasePrice": 21.0,
+   "itemId": 111751,
+   "number": "AUG-44606",
+   "name": "Single",
+   "storageCosts": 55,
+   "purchasePrice": 6.5,
    "salesPrices": {
     "1": 65.45,
-    "2": 65.45,
-    "5": 65.45
+    "33": 0,
+    "35": 55
    }
   }
  }

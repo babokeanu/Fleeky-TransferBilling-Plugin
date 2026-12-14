@@ -5,18 +5,20 @@ namespace FleekyTransferBilling\Tests\Unit\Support;
 use FleekyTransferBilling\Helpers\TransferNormalizer;
 
 /**
- * Test data in tests/fixtures/plenty/<fl|am>/: real, anonymized Fleeky transfers 09–12/2026 (read-only, 11.12.2026) and
- * synthetic AM data built from the spec examples (marked "_synthetic", to be replaced by real AM data). expected.json
- * comes from the independent Python oracle build_expected.py.
+ * Test data in tests/fixtures/plenty/: fl/ and am/ are real, anonymized transfers of both systems since 09/2026
+ * (read-only, FL 11.12.2026, AM 14.12.2026); am_synthetic/ holds made-up AM edge cases (reverse direction, foreign
+ * warehouse, free-text position) that the real data does not contain. expected.json comes from the independent Python
+ * oracle build_expected.py.
  */
 class Fixtures
 {
     const ROUTES = [
         'fl' => ['FL-AM' => ['senderWarehouseId' => 107, 'receiverWarehouseId' => 105], 'SB-AM' => ['senderWarehouseId' => 109, 'receiverWarehouseId' => 105]],
         'am' => ['AM-FL' => ['senderWarehouseId' => 116, 'receiverWarehouseId' => 112]],
+        'am_synthetic' => ['AM-FL' => ['senderWarehouseId' => 116, 'receiverWarehouseId' => 112]],
     ];
-    const TRANSFER_FILES = ['fl' => 'transfers_2026-09_2026-12.json', 'am' => 'transfers_2026-11_2026-12.json'];
-    const CONTACT_FILES = ['fl' => 'contact_29439.json', 'am' => 'contact_134850.json'];
+    const TRANSFER_FILES = ['fl' => 'transfers_2026-09_2026-12.json', 'am' => 'transfers_2026-09_2026-12.json', 'am_synthetic' => 'transfers_2026-11_2026-12.json'];
+    const CONTACT_FILES = ['fl' => 'contact_29439.json', 'am' => 'contact_134850.json', 'am_synthetic' => 'contact_134850.json'];
 
     public static function json(string $system, string $file): array
     {

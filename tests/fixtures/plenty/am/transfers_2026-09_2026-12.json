@@ -1,0 +1,176 @@
+{
+ "_source": "AM-System 25661, GET /rest/orders?orderType=15&createdAtFrom=2026-09-01, gelesen 14.12.2026, anonymisiert (ohne ownerId, addressRelations, amounts)",
+ "entries": [
+  {
+   "id": 412224,
+   "typeId": 15,
+   "statusId": 19.6,
+   "statusName": "19.6 | [19.6] Ware umgebucht",
+   "plentyId": 25661,
+   "referrerId": 0,
+   "createdAt": "2026-10-22T17:20:59+02:00",
+   "updatedAt": "2026-10-22T17:22:07+02:00",
+   "relations": [
+    {
+     "orderId": 412224,
+     "referenceType": "warehouse",
+     "referenceId": 116,
+     "relation": "sender"
+    },
+    {
+     "orderId": 412224,
+     "referenceType": "warehouse",
+     "referenceId": 112,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 412224,
+     "typeId": 11,
+     "date": "2026-10-22T17:17:46+02:00"
+    },
+    {
+     "orderId": 412224,
+     "typeId": 2,
+     "date": "2026-10-22T17:20:59+02:00"
+    },
+    {
+     "orderId": 412224,
+     "typeId": 4,
+     "date": "2026-10-22T17:22:07+02:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 412224,
+     "typeId": 2,
+     "value": "6"
+    },
+    {
+     "orderId": 412224,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 412224,
+     "typeId": 66,
+     "value": "Rest"
+    },
+    {
+     "orderId": 412224,
+     "typeId": 68,
+     "value": "rest"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 2126692,
+     "orderId": 412224,
+     "typeId": 1,
+     "itemVariationId": 7921,
+     "quantity": 20,
+     "orderItemName": "Lash & Brow Elixir",
+     "warehouseId": 116,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 6.5,
+       "priceOriginalGross": 6.5,
+       "priceOriginalNet": 6.5,
+       "priceGross": 6.5,
+       "priceNet": 6.5,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 406482,
+   "typeId": 15,
+   "statusId": 19.6,
+   "statusName": "19.6 | [19.6] Ware umgebucht",
+   "plentyId": 25661,
+   "referrerId": 0,
+   "createdAt": "2026-09-29T08:00:46+02:00",
+   "updatedAt": "2026-09-29T08:00:46+02:00",
+   "relations": [
+    {
+     "orderId": 406482,
+     "referenceType": "warehouse",
+     "referenceId": 116,
+     "relation": "sender"
+    },
+    {
+     "orderId": 406482,
+     "referenceType": "warehouse",
+     "referenceId": 112,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 406482,
+     "typeId": 11,
+     "date": "2026-09-29T07:57:57+02:00"
+    },
+    {
+     "orderId": 406482,
+     "typeId": 2,
+     "date": "2026-09-29T08:00:46+02:00"
+    },
+    {
+     "orderId": 406482,
+     "typeId": 4,
+     "date": "2026-09-29T08:00:46+02:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 406482,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 406482,
+     "typeId": 66,
+     "value": "Rest"
+    },
+    {
+     "orderId": 406482,
+     "typeId": 68,
+     "value": "rest"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 2103872,
+     "orderId": 406482,
+     "typeId": 1,
+     "itemVariationId": 4969,
+     "quantity": 270,
+     "orderItemName": "Lift Tool",
+     "warehouseId": 116,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0.07,
+       "priceOriginalGross": 0.02,
+       "priceOriginalNet": 0.02,
+       "priceGross": 0.02,
+       "priceNet": 0.02,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

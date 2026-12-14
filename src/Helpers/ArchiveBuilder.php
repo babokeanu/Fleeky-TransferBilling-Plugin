@@ -47,7 +47,9 @@ class ArchiveBuilder
                 $quantity = TransferPricing::wholeQuantity($item['quantity']);
                 $info = $variations[$variationId] ?? [];
                 $number = (string)($info['number'] ?? '');
-                $name = (string)($info['name'] ?? '') !== '' ? (string)$info['name'] : (string)$item['name'];
+                // The position name of the transfer ("Lash & Brow Elixir"); the variation name is often only an attribute
+                // ("Single", "Y-Tool": real AM data 14.12.2026) and is the fallback.
+                $name = trim((string)$item['name']) !== '' ? (string)$item['name'] : (string)($info['name'] ?? '');
                 if ($quantity === null) {
                     $invalid[] = ['transferId' => $transferId, 'variationId' => $variationId, 'quantity' => $item['quantity']];
                     continue;

@@ -36,7 +36,7 @@ use FleekyTransferBilling\Models\StopException;
  */
 class TransferRunner
 {
-    const PLUGIN_VERSION = '0.1.0';
+    const PLUGIN_VERSION = '0.1.1';
 
     const TRIGGER_SCHEDULE = 'schedule';
     const TRIGGER_MANUAL = 'manual';

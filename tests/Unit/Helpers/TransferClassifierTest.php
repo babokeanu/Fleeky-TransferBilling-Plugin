@@ -38,7 +38,7 @@ class TransferClassifierTest extends TestCase
 
     public function testAmRoutes()
     {
-        $routes = Fixtures::ROUTES['am'];
+        $routes = Fixtures::ROUTES['am_synthetic'];
         $this->assertSame('outbound', TransferClassifier::classify(['senderWarehouseId' => 116, 'receiverWarehouseId' => 112], $routes)['class']);
         $this->assertSame('inbound', TransferClassifier::classify(['senderWarehouseId' => 112, 'receiverWarehouseId' => 116], $routes)['class']);
         $this->assertSame('unmatched', TransferClassifier::classify(['senderWarehouseId' => 116, 'receiverWarehouseId' => 113], $routes)['class']);
@@ -123,7 +123,7 @@ class TransferClassifierTest extends TestCase
     public function routeMonths(): array
     {
         $cases = [];
-        foreach (['fl' => ['FL-AM', 'SB-AM'], 'am' => ['AM-FL']] as $system => $routes) {
+        foreach (['fl' => ['FL-AM', 'SB-AM'], 'am' => ['AM-FL'], 'am_synthetic' => ['AM-FL']] as $system => $routes) {
             foreach ($routes as $route) {
                 foreach (array_keys(Fixtures::expected($system)['routes'][$route]) as $period) {
                     $cases[$route . ' ' . $period] = [$system, $route, $period];
@@ -170,8 +170,8 @@ class TransferClassifierTest extends TestCase
 
     public function testOverviewCountsAndUnmatchedSums()
     {
-        $transfers = Fixtures::transfers('am');
-        $overview = TransferClassifier::overview($transfers, Fixtures::ROUTES['am'], '2026-11');
+        $transfers = Fixtures::transfers('am_synthetic');
+        $overview = TransferClassifier::overview($transfers, Fixtures::ROUTES['am_synthetic'], '2026-11');
         $this->assertSame(['outbound' => 1, 'inbound' => 1, 'unmatched' => 1, 'internal' => 1], $overview['counts']);
         $this->assertSame(['inbound/AM-FL' => 1, 'outbound/AM-FL' => 1], $overview['byRoute']);
         $this->assertSame(900002, $overview['inbound'][0]['id']);

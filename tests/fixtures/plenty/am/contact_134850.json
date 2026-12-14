@@ -1,16 +1,15 @@
 {
- "_source": "SYNTHETISCH aus Vorgabe Abschnitt 4, 5.3 und 5.9 (AM-Zugang war auf dem Mac mini nicht eingerichtet). Durch echte, anonymisierte AM-Daten ersetzen (GET /rest/orders?orderType=15 im AM-System 25661). Aufträge 412357 (→ AM-RE361577) und 406721: 0,00 €, keine Artikelzeilen (Vorgabe 5.9); Umbuchungs-IDs in Eigenschaft 7 und die zweite Rechnungsnummer sind erfunden.",
- "_synthetic": true,
+ "_source": "AM-System 25661, Aufträge Kontakt 134850 (fleeky gmbh) ab 2026-09-01 mit Dokumenten, gelesen 14.12.2026, ohne Adressen",
  "entries": [
   {
    "id": 412357,
    "typeId": 1,
-   "statusId": 7.99,
-   "statusName": "7.99 | Ohne Warenausgang",
+   "statusId": 7.999,
+   "statusName": "7.999 | [7.999] Ohne Warenausgang",
    "plentyId": 25661,
    "referrerId": 0,
-   "createdAt": "2026-11-13T06:05:00+01:00",
-   "updatedAt": "2026-11-13T06:05:00+01:00",
+   "createdAt": "2026-10-23T06:07:24+02:00",
+   "updatedAt": "2026-12-14T06:07:11+01:00",
    "relations": [
     {
      "orderId": 412357,
@@ -25,17 +24,58 @@
      "relation": "receiver"
     }
    ],
-   "dates": [],
-   "properties": [
+   "dates": [
     {
      "orderId": 412357,
      "typeId": 7,
-     "value": "900001"
+     "date": "2026-11-02T06:07:26+01:00"
+    },
+    {
+     "orderId": 412357,
+     "typeId": 2,
+     "date": "2026-10-23T06:07:24+02:00"
+    },
+    {
+     "orderId": 412357,
+     "typeId": 4,
+     "date": "2026-12-14T06:07:11+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 412357,
+     "typeId": 3,
+     "value": "2"
+    },
+    {
+     "orderId": 412357,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 412357,
+     "typeId": 7,
+     "value": "412224"
     },
     {
      "orderId": 412357,
      "typeId": 66,
      "value": "elastic_sync"
+    },
+    {
+     "orderId": 412357,
+     "typeId": 68,
+     "value": "internal"
+    },
+    {
+     "orderId": 412357,
+     "typeId": 1,
+     "value": "116"
+    },
+    {
+     "orderId": 412357,
+     "typeId": 2,
+     "value": "6"
     },
     {
      "orderId": 412357,
@@ -45,18 +85,23 @@
    ],
    "orderItems": [
     {
-     "id": 4123570,
+     "id": 2127238,
      "orderId": 412357,
      "typeId": 6,
      "itemVariationId": 0,
      "quantity": 1,
      "orderItemName": "Versandkosten",
+     "warehouseId": null,
      "amounts": [
       {
        "isSystemCurrency": true,
        "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
        "priceOriginalNet": 0,
+       "priceGross": 0,
        "priceNet": 0,
+       "surcharge": 0,
        "discount": 0,
        "isPercentage": true
       }
@@ -65,25 +110,184 @@
    ],
    "documents": [
     {
-     "id": 2886499,
-     "orderId": 412357,
+     "id": 743796,
      "type": "invoice",
-     "number": "AM-RE361577",
+     "number": 361577,
      "numberWithPrefix": "AM-RE361577",
      "status": "done",
-     "createdAt": "2026-11-13T06:05:00+01:00"
+     "createdAt": "2026-10-23T06:07:26+02:00"
+    }
+   ]
+  },
+  {
+   "id": 411893,
+   "typeId": 1,
+   "statusId": 7.999,
+   "statusName": "7.999 | [7.999] Ohne Warenausgang",
+   "plentyId": 25661,
+   "referrerId": 19,
+   "createdAt": "2026-10-21T14:18:13+02:00",
+   "updatedAt": "2026-10-22T10:52:35+02:00",
+   "relations": [
+    {
+     "orderId": 411893,
+     "referenceType": "warehouse",
+     "referenceId": 116,
+     "relation": "sender"
+    },
+    {
+     "orderId": 411893,
+     "referenceType": "contact",
+     "referenceId": 134850,
+     "relation": "receiver"
+    }
+   ],
+   "dates": [
+    {
+     "orderId": 411893,
+     "typeId": 7,
+     "date": "2026-11-01T10:52:29+01:00"
+    },
+    {
+     "orderId": 411893,
+     "typeId": 2,
+     "date": "2026-10-21T14:18:13+02:00"
+    },
+    {
+     "orderId": 411893,
+     "typeId": 4,
+     "date": "2026-10-22T10:52:35+02:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 411893,
+     "typeId": 3,
+     "value": "6092"
+    },
+    {
+     "orderId": 411893,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 411893,
+     "typeId": 66,
+     "value": "ManualEntry"
+    },
+    {
+     "orderId": 411893,
+     "typeId": 68,
+     "value": "rest"
+    },
+    {
+     "orderId": 411893,
+     "typeId": 1,
+     "value": "116"
+    },
+    {
+     "orderId": 411893,
+     "typeId": 2,
+     "value": "6"
+    },
+    {
+     "orderId": 411893,
+     "typeId": 33,
+     "value": "AM-RE361526"
+    }
+   ],
+   "orderItems": [
+    {
+     "id": 2125291,
+     "orderId": 411893,
+     "typeId": 1,
+     "itemVariationId": 5141,
+     "quantity": 1,
+     "orderItemName": "Weiterberechnung der auf Fleeky entfallenden Produktionskosten für 500 Stück Glue Fix aus der Nachbestellung AM-403540",
+     "warehouseId": 116,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 1149.3972,
+       "priceOriginalNet": 965.88,
+       "priceGross": 1149.3972,
+       "priceNet": 965.88,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    },
+    {
+     "id": 2125292,
+     "orderId": 411893,
+     "typeId": 6,
+     "itemVariationId": 0,
+     "quantity": 1,
+     "orderItemName": "Versandkosten",
+     "warehouseId": null,
+     "amounts": [
+      {
+       "isSystemCurrency": true,
+       "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
+       "priceOriginalNet": 0,
+       "priceGross": 0,
+       "priceNet": 0,
+       "surcharge": 0,
+       "discount": 0,
+       "isPercentage": true
+      }
+     ]
+    }
+   ],
+   "documents": [
+    {
+     "id": 743534,
+     "type": "invoice",
+     "number": 361520,
+     "numberWithPrefix": "AM-RE361520",
+     "status": "done",
+     "createdAt": "2026-10-22T10:37:03+02:00"
+    },
+    {
+     "id": 743542,
+     "type": "reversal_document",
+     "number": 5374,
+     "numberWithPrefix": "Storn5374",
+     "status": "done",
+     "createdAt": "2026-10-22T10:51:31+02:00"
+    },
+    {
+     "id": 743543,
+     "type": "pro_forma_invoice",
+     "number": 99001307,
+     "numberWithPrefix": "pfR99001307",
+     "status": "done",
+     "createdAt": "2026-10-22T10:52:09+02:00"
+    },
+    {
+     "id": 743544,
+     "type": "invoice",
+     "number": 361526,
+     "numberWithPrefix": "AM-RE361526",
+     "status": "done",
+     "createdAt": "2026-10-22T10:52:32+02:00"
     }
    ]
   },
   {
    "id": 406721,
    "typeId": 1,
-   "statusId": 7.99,
-   "statusName": "7.99 | Ohne Warenausgang",
+   "statusId": 7.999,
+   "statusName": "7.999 | [7.999] Ohne Warenausgang",
    "plentyId": 25661,
    "referrerId": 0,
-   "createdAt": "2026-12-04T06:05:00+01:00",
-   "updatedAt": "2026-12-04T06:05:00+01:00",
+   "createdAt": "2026-09-30T06:06:06+02:00",
+   "updatedAt": "2026-12-14T06:07:12+01:00",
    "relations": [
     {
      "orderId": 406721,
@@ -98,12 +302,38 @@
      "relation": "receiver"
     }
    ],
-   "dates": [],
-   "properties": [
+   "dates": [
     {
      "orderId": 406721,
      "typeId": 7,
-     "value": "900005"
+     "date": "2026-10-10T06:06:08+02:00"
+    },
+    {
+     "orderId": 406721,
+     "typeId": 2,
+     "date": "2026-09-30T06:06:06+02:00"
+    },
+    {
+     "orderId": 406721,
+     "typeId": 4,
+     "date": "2026-12-14T06:07:12+01:00"
+    }
+   ],
+   "properties": [
+    {
+     "orderId": 406721,
+     "typeId": 3,
+     "value": "2"
+    },
+    {
+     "orderId": 406721,
+     "typeId": 6,
+     "value": "de"
+    },
+    {
+     "orderId": 406721,
+     "typeId": 7,
+     "value": "406482"
     },
     {
      "orderId": 406721,
@@ -112,24 +342,44 @@
     },
     {
      "orderId": 406721,
+     "typeId": 68,
+     "value": "internal"
+    },
+    {
+     "orderId": 406721,
+     "typeId": 1,
+     "value": "116"
+    },
+    {
+     "orderId": 406721,
+     "typeId": 2,
+     "value": "6"
+    },
+    {
+     "orderId": 406721,
      "typeId": 33,
-     "value": "AM-RE361999"
+     "value": "AM-RE359580"
     }
    ],
    "orderItems": [
     {
-     "id": 4067210,
+     "id": 2104722,
      "orderId": 406721,
      "typeId": 6,
      "itemVariationId": 0,
      "quantity": 1,
      "orderItemName": "Versandkosten",
+     "warehouseId": null,
      "amounts": [
       {
        "isSystemCurrency": true,
        "currency": "EUR",
+       "purchasePrice": 0,
+       "priceOriginalGross": 0,
        "priceOriginalNet": 0,
+       "priceGross": 0,
        "priceNet": 0,
+       "surcharge": 0,
        "discount": 0,
        "isPercentage": true
       }
@@ -138,13 +388,12 @@
    ],
    "documents": [
     {
-     "id": 2847047,
-     "orderId": 406721,
+     "id": 737536,
      "type": "invoice",
-     "number": "AM-RE361999",
-     "numberWithPrefix": "AM-RE361999",
+     "number": 359580,
+     "numberWithPrefix": "AM-RE359580",
      "status": "done",
-     "createdAt": "2026-12-04T06:05:00+01:00"
+     "createdAt": "2026-09-30T06:06:09+02:00"
     }
    ]
   }

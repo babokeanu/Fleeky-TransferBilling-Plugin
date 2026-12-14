@@ -64,14 +64,15 @@ class FakePlenty
     /** @var bool allOrdersByContact returns IDs ascending (default descending, as live) */
     public $contactAscending = false;
 
-    public function __construct(TestCase $test, string $system)
+    public function __construct(TestCase $test, string $system, string $fixtures = '')
     {
         $this->test = $test;
         $this->system = $system;
         $this->storage = new MemoryStorage();
-        $this->transfers = Fixtures::rawTransfers(strtolower($system));
-        $this->contactOrders = Fixtures::rawContactOrders(strtolower($system));
-        $this->variations = Fixtures::variationData(strtolower($system));
+        $dir = $fixtures !== '' ? $fixtures : strtolower($system);
+        $this->transfers = Fixtures::rawTransfers($dir);
+        $this->contactOrders = Fixtures::rawContactOrders($dir);
+        $this->variations = Fixtures::variationData($dir);
         $this->config = ['general.ownSystem' => $system];
     }
 

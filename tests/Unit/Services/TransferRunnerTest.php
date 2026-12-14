@@ -152,7 +152,7 @@ class TransferRunnerTest extends TestCase
     {
         $plenty = new FakePlenty($this, 'FL');
         $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11', 'remote.user' => 'leser', 'remote.password' => 'lese-pw'];
-        $plenty->remoteTransfers = Fixtures::rawTransfers('am');
+        $plenty->remoteTransfers = Fixtures::rawTransfers('am_synthetic');
         $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
         $this->assertSame(['result' => 'ok', 'remote' => true, 'expectedLines' => 1, 'matched' => 0], $results['counterpart']);
         $counterpart = $plenty->logged('diagnoseCounterpart')[0][3];
@@ -187,7 +187,7 @@ class TransferRunnerTest extends TestCase
 
     public function testAmSystemWithSyntheticData()
     {
-        $plenty = new FakePlenty($this, 'AM');
+        $plenty = new FakePlenty($this, 'AM', 'am_synthetic');
         $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11', 'route1.billFrom' => '2026-11-01'];
         $results = $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
         $this->assertSame(['AM-FL'], array_values(array_diff(array_keys($results), ['capture', 'counterpart'])));
@@ -197,6 +197,31 @@ class TransferRunnerTest extends TestCase
         $transfers = $plenty->logged('diagnoseTransfers')[0][3];
         $this->assertSame(['outbound' => 1, 'inbound' => 1, 'unmatched' => 1, 'internal' => 1], $transfers['overview']['counts']);
         $this->assertSame([900003], array_column($transfers['overview']['unmatchedTransfer'], 'id'));
+    }
+
+    /** Real AM data (14.12.2026): October 20 × Lash & Brow Elixir = 550.00, elastic_sync invoiced it with 0.00 €. */
+    public function testAmSystemWithRealData()
+    {
+        $plenty = new FakePlenty($this, 'AM');
+        $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-10', 'route1.billFrom' => '2026-10-01'];
+        $results = $plenty->runner()->run(self::berlin('2026-12-14T10:00:00+01:00'));
+        $this->assertSame(55000, $results['AM-FL']['netCents']);
+        $this->assertSame(['DOUBLE_BILLING'], $results['AM-FL']['stops'], 'elastic_sync order 412357, invoice AM-RE361577');
+        $elastic = $plenty->logged('elasticSync')[0][3];
+        $this->assertSame([412224, 412357, 'AM-RE361577', 55000, 0], [
+            $elastic['priceComparison'][0]['transferId'], $elastic['priceComparison'][0]['orderId'],
+            $elastic['priceComparison'][0]['invoiceNumber'], $elastic['priceComparison'][0]['ourNetCents'],
+            $elastic['priceComparison'][0]['elasticNetCents'],
+        ], 'elastic_sync billed 0.00 € (no item lines)');
+        $plenty->config['general.forcePeriod'] = '2026-11';
+        $plenty->config['general.runToken'] = 't2';
+        $results = $plenty->runner()->run(self::berlin('2026-12-14T11:00:00+01:00'));
+        $this->assertSame(['DOUBLE_BILLING'], $results['AM-FL']['stops'], 'October comes back as catch-up and is billed already');
+        $this->assertSame(1, $plenty->logged('diagnoseSummary')[1][3]['bill']['catchUp']);
+        $plenty->config['route1.billFrom'] = '2026-11-01';
+        $plenty->config['general.runToken'] = 't3';
+        $results = $plenty->runner()->run(self::berlin('2026-12-14T12:00:00+01:00'));
+        $this->assertSame('NOTHING_TO_BILL', $results['AM-FL']['verdict'], 'no AM transfer in November');
     }
 
     public function testStorageErrorDuringArchiveIsAStop()
@@ -225,7 +250,7 @@ class TransferRunnerTest extends TestCase
         $plenty->config += ['general.runToken' => 't', 'general.forcePeriod' => '2026-11', 'general.mode' => 'LIVE', 'route1.mode' => 'LIVE'];
         $plenty->runner()->run(self::berlin('2026-12-11T10:00:00+01:00'));
         $capped = $plenty->logged('modeCapped');
-        $this->assertSame(['configured' => 'LIVE', 'executed' => 'DIAGNOSE', 'version' => '0.1.0'], $capped[0][3]);
+        $this->assertSame(['configured' => 'LIVE', 'executed' => 'DIAGNOSE', 'version' => '0.1.1'], $capped[0][3]);
         $this->assertSame([], $plenty->storage->keys('archive/'), 'LIVE configured, still only diagnose/');
         $this->assertSame([], $plenty->storage->keys('test/'));
     }

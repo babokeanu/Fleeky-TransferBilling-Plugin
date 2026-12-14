@@ -53,7 +53,9 @@ class ArchiveBuilderTest extends TestCase
             'SB-AM 09/2026' => ['fl', 'SB-AM', '2026-09'],
             'SB-AM 10/2026' => ['fl', 'SB-AM', '2026-10'],
             'SB-AM 11/2026' => ['fl', 'SB-AM', '2026-11'],
-            'AM-FL 11/2026 (synthetic)' => ['am', 'AM-FL', '2026-11'],
+            'AM-FL 09/2026 (540,00)' => ['am', 'AM-FL', '2026-09'],
+            'AM-FL 10/2026 (550,00)' => ['am', 'AM-FL', '2026-10'],
+            'AM-FL 11/2026 (synthetic)' => ['am_synthetic', 'AM-FL', '2026-11'],
         ];
     }
 
@@ -89,11 +91,11 @@ class ArchiveBuilderTest extends TestCase
 
     public function testUnexpectedItemTypesAndInvalidQuantitiesAreListed()
     {
-        $built = ArchiveBuilder::buildLines(self::asEntries([Fixtures::transfer('am', 900005)]), Fixtures::variations('am'), [], Fixtures::runDayPrices('am'), true, 19, 50);
+        $built = ArchiveBuilder::buildLines(self::asEntries([Fixtures::transfer('am_synthetic', 900005)]), Fixtures::variations('am_synthetic'), [], Fixtures::runDayPrices('am_synthetic'), true, 19, 50);
         $this->assertSame([['transferId' => 900005, 'itemId' => 9000051, 'typeId' => 9, 'name' => 'Freitext']], $built['unexpectedItems']);
-        $transfer = Fixtures::transfer('am', 900001);
+        $transfer = Fixtures::transfer('am_synthetic', 900001);
         $transfer['items'][0]['quantity'] = 2.5;
-        $built = ArchiveBuilder::buildLines(self::asEntries([$transfer]), Fixtures::variations('am'), [], Fixtures::runDayPrices('am'), true, 19, 50);
+        $built = ArchiveBuilder::buildLines(self::asEntries([$transfer]), Fixtures::variations('am_synthetic'), [], Fixtures::runDayPrices('am_synthetic'), true, 19, 50);
         $this->assertSame([['transferId' => 900001, 'variationId' => 7921, 'quantity' => 2.5]], $built['invalidQuantities']);
         $this->assertSame([], $built['lines']);
     }
@@ -121,7 +123,7 @@ class ArchiveBuilderTest extends TestCase
         $this->assertSame('Modus;DIAGNOSE', $rows[13]);
         $this->assertSame('', $rows[14]);
         $this->assertSame(implode(';', ArchiveBuilder::COLUMNS), $rows[15]);
-        $this->assertSame('Umbuchung;446039;24.11.2026;19.6;107;105;2143;FL-80924;Vliesstreifen 20er;50;4,8999;4,12;2,06;103,00;lauftag;', $rows[16]);
+        $this->assertSame('Umbuchung;446039;24.11.2026;19.6;107;105;2143;FL-80924;Vliesstreifen;50;4,8999;4,12;2,06;103,00;lauftag;', $rows[16]);
         $this->assertSame('Umbuchung;444758;20.11.2026;19.6;107;105;1279;FL-80252;Wax Kit Heater;46;44,99;37,81;18,905;869,63;lauftag;', $rows[17]);
         $this->assertSame(Checksum::sha256($csv), $built['csvSha256']);
         $this->assertSame('Umbuchungen_FL-AM_2026-11_v1.csv', $built['csvFile']);
@@ -190,6 +192,13 @@ class ArchiveBuilderTest extends TestCase
         $this->assertSame(['Korrektur', 446039, 1279, 2, 378100, 'RE-11'], [$line['kind'], $line['transferId'], $line['variationId'], $line['quantity'], $line['lineTT'], $line['firstInvoice']]);
         $totals = ArchiveBuilder::totals($built['lines'], 19);
         $this->assertSame([0, 1, 1, 3781], [$totals['transferCount'], $totals['correctionCount'], $totals['correctionTransferCount'], $totals['netCents']]);
+    }
+
+    public function testThePositionNameWinsOverTheVariationName()
+    {
+        $selection = TransferClassifier::select(Fixtures::transfers('am'), Fixtures::ROUTES['am'], 'AM-FL', '2026-10', 1960, '2026-10-01', []);
+        $line = ArchiveBuilder::buildLines($selection['bill'], Fixtures::variations('am'), [], Fixtures::runDayPrices('am'), true, 19, 50)['lines'][0];
+        $this->assertSame(['Lash & Brow Elixir', 'AUG-44606', 20, 275000], [$line['name'], $line['number'], $line['quantity'], $line['unitTT']]);
     }
 
     private function novemberArchive(string $createdAt = '2026-12-01T06:05:00+01:00', string $mode = 'DIAGNOSE', int $version = 1): array
